@@ -1,0 +1,3003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bungang Araw – Libreng Kalkulador ng Solar sa Pilipinas</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef2f7; --dark:#0b0f14; --dark2:#141b24;
+  --green:#00c853; --green-dark:#00952e; --green-light:#e6faf0;
+  --lime:#c8f135; --lime-dark:#a8cc1a;
+  --blue:#1a73e8; --red:#e63946; --orange:#f97316;
+  --purple:#7c3aed; --teal:#0891b2; --yellow:#f59e0b;
+  --text:#1a1a2e; --muted:#5a6375; --border:#dde3ec; --card:#fff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* ── NAV ── */
+nav{background:var(--dark);padding:0 4vw;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:200;box-shadow:0 2px 16px rgba(0,0,0,0.5);}
+.logo{display:flex;align-items:center;gap:9px;text-decoration:none;cursor:pointer;}
+.logo-mark{width:32px;height:32px;background:var(--lime);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:900;color:var(--dark);font-family:'Sora',sans-serif;}
+.logo-text{font-family:'Sora',sans-serif;font-weight:800;font-size:0.95rem;color:#fff;letter-spacing:-0.02em;}
+.logo-text span{color:var(--lime);}
+
+/* hamburger button */
+.ham-btn{background:rgba(255,255,255,0.08);border:1.5px solid rgba(255,255,255,0.15);border-radius:9px;width:40px;height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;transition:all 0.2s;padding:0;flex-shrink:0;}
+.ham-btn:hover{background:rgba(200,241,53,0.15);border-color:var(--lime);}
+.ham-btn span{display:block;width:18px;height:2px;background:#fff;border-radius:2px;transition:all 0.25s;}
+.ham-btn.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+.ham-btn.open span:nth-child(2){opacity:0;transform:scaleX(0);}
+.ham-btn.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+
+/* overlay */
+.nav-overlay{display:none;position:fixed;inset:0;z-index:299;background:rgba(0,0,0,0.55);backdrop-filter:blur(2px);}
+.nav-overlay.open{display:block;}
+
+/* slide-in menu */
+.nav-menu{
+  position:fixed;top:0;right:-320px;width:300px;max-width:88vw;
+  height:100%;z-index:300;
+  background:var(--dark2);
+  border-left:1px solid rgba(255,255,255,0.08);
+  transition:right 0.28s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;
+  box-shadow:-8px 0 32px rgba(0,0,0,0.6);
+}
+.nav-menu.open{right:0;}
+.nav-menu-inner{padding:70px 0 24px;display:flex;flex-direction:column;height:100%;overflow-y:auto;}
+.nmitem{
+  display:flex;align-items:center;gap:13px;
+  background:none;border:none;border-bottom:1px solid rgba(255,255,255,0.05);
+  padding:16px 22px;cursor:pointer;text-align:left;width:100%;
+  transition:background 0.15s;
+  color:rgba(255,255,255,0.75);
+}
+.nmitem:hover{background:rgba(255,255,255,0.05);}
+.nmitem.active{background:rgba(200,241,53,0.1);border-left:3px solid var(--lime);}
+.nmitem.active .nmtxt{color:var(--lime);}
+.nmicon{font-size:1.2rem;flex-shrink:0;width:26px;text-align:center;}
+.nmtxt{flex:1;font-family:'Sora',sans-serif;font-weight:700;font-size:0.88rem;letter-spacing:-0.01em;}
+.nmchev{color:rgba(255,255,255,0.25);font-size:1.1rem;flex-shrink:0;}
+.nm-divider{margin:auto 22px 0;border-top:1px solid rgba(255,255,255,0.07);padding-top:16px;}
+.nm-footer{padding:0 22px 8px;font-size:0.7rem;color:rgba(255,255,255,0.3);font-weight:500;}
+
+/* close X inside menu */
+.nav-menu::before{
+  content:'✕';
+  position:absolute;top:16px;right:18px;
+  width:32px;height:32px;
+  display:flex;align-items:center;justify-content:center;
+  color:rgba(255,255,255,0.4);font-size:1rem;cursor:pointer;
+  background:rgba(255,255,255,0.06);border-radius:7px;
+  line-height:32px;text-align:center;
+  pointer-events:none;/* handled by overlay click */
+}
+
+/* ── PAGES ── */
+.page{display:none;}.page.active{display:block;}
+
+/* ── SHARED LAYOUT ── */
+.tool-page{max-width:600px;margin:0 auto;padding:22px 15px 80px;}
+.back-btn{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1.5px solid var(--border);border-radius:9px;padding:8px 14px;color:var(--muted);font-size:0.8rem;font-weight:600;cursor:pointer;margin-bottom:18px;transition:all 0.15s;box-shadow:0 1px 4px rgba(0,0,0,0.06);}
+.back-btn:hover{border-color:var(--green);color:var(--green-dark);}
+.tcard{background:var(--card);border-radius:16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,0.07);overflow:hidden;}
+.thead{padding:13px 18px;display:flex;align-items:center;gap:9px;}
+.thead h3{font-family:'Sora',sans-serif;font-weight:800;font-size:0.9rem;}
+.thead.lime{background:linear-gradient(135deg,#c8f135,#a8cc1a);} .thead.lime h3{color:var(--dark);}
+.thead.green{background:linear-gradient(135deg,#00c853,#00952e);} .thead.green h3{color:#fff;}
+.thead.blue{background:linear-gradient(135deg,#1a73e8,#0d4fb5);} .thead.blue h3{color:#fff;}
+.thead.purple{background:linear-gradient(135deg,#7c3aed,#5b21b6);} .thead.purple h3{color:#fff;}
+.thead.teal{background:linear-gradient(135deg,#0891b2,#0e7490);} .thead.teal h3{color:#fff;}
+.thead.orange{background:linear-gradient(135deg,#f97316,#c2410c);} .thead.orange h3{color:#fff;}
+.thead.yellow{background:linear-gradient(135deg,#f59e0b,#d97706);} .thead.yellow h3{color:#fff;}
+.thead.red{background:linear-gradient(135deg,#e63946,#b02030);} .thead.red h3{color:#fff;}
+.tbody{padding:18px;}
+
+/* ── FORM CONTROLS ── */
+.flabel{font-size:0.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;display:block;}
+.finput{width:100%;border:1.5px solid var(--border);border-radius:10px;padding:11px 14px;font-family:'Sora',sans-serif;font-weight:700;font-size:1rem;color:var(--dark);outline:none;transition:border-color 0.15s;background:#fff;}
+.finput:focus{border-color:var(--dark);}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.frow.tri{grid-template-columns:1fr 1fr 1fr;}
+.frow.solo{grid-template-columns:1fr;margin-bottom:14px;}
+.fgroup{display:flex;flex-direction:column;}
+.fselect{width:100%;border:1.5px solid var(--border);border-radius:10px;padding:11px 14px;font-family:'Inter',sans-serif;font-weight:600;font-size:0.9rem;color:var(--dark);outline:none;background:#fff;cursor:pointer;transition:border-color 0.15s;}
+.fselect:focus{border-color:var(--dark);}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap;}.btn-group .tbtn{flex:1 1 auto;min-width:70px;}
+.tbtn{flex:1;min-width:0;padding:11px 8px;border-radius:9px;border:2px solid var(--border);background:#fff;font-family:'Sora',sans-serif;font-weight:700;font-size:0.88rem;cursor:pointer;transition:all 0.15s;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tbtn:hover{border-color:#999;}
+.tbtn.sel{background:var(--dark);color:var(--lime);border-color:var(--dark);}
+.tbtn.sel-green{background:var(--green-dark);color:#fff;border-color:var(--green-dark);}
+.tbtn.sel-blue{background:var(--blue);color:#fff;border-color:var(--blue);}
+.run-btn{width:100%;padding:14px;border:none;border-radius:12px;font-family:'Sora',sans-serif;font-weight:800;font-size:0.95rem;cursor:pointer;transition:transform 0.15s,box-shadow 0.15s;margin-top:4px;}
+.run-btn.lime{background:linear-gradient(135deg,var(--lime),var(--lime-dark));color:var(--dark);box-shadow:0 4px 16px rgba(200,241,53,0.3);}
+.run-btn.lime:hover{transform:translateY(-2px);box-shadow:0 7px 22px rgba(200,241,53,0.45);}
+
+/* ── RESULT ROWS ── */
+.rrow{display:flex;justify-content:space-between;align-items:center;padding:11px 18px;border-bottom:1px solid #f0f2f5;}
+.rrow:last-child{border:none;}
+.rrow:nth-child(odd){background:#fafbfc;}
+.rrow:hover{background:#f3f7ff;}
+.rlabel{color:#3a4050;font-size:0.84rem;}
+.rval{font-weight:700;font-size:0.88rem;color:var(--dark);}
+.rrow.total{background:#f5f8ff;border-top:2px solid var(--border);}
+.rrow.total .rlabel{font-family:'Sora',sans-serif;font-weight:700;}
+.rrow.total .rval{font-family:'Sora',sans-serif;font-weight:900;font-size:1.1rem;}
+.rrow.highlight .rval{color:var(--green-dark);}
+.rrow.warn .rval{color:var(--red);}
+.rrow.info .rval{color:var(--blue);}
+
+/* ── BIG RESULT ── */
+.big-result{background:linear-gradient(135deg,var(--dark),var(--dark2));border-radius:16px;padding:24px;text-align:center;margin-bottom:12px;border:1px solid rgba(200,241,53,0.2);}
+.big-val{font-family:'Sora',sans-serif;font-size:3.5rem;font-weight:900;color:var(--lime);line-height:1;}
+.big-unit{color:rgba(255,255,255,0.5);font-size:0.85rem;margin-bottom:16px;}
+.big-pills{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;}
+.bpill{text-align:center;}
+.bpill-val{font-family:'Sora',sans-serif;font-weight:800;font-size:1rem;color:#fff;display:block;}
+.bpill-lbl{font-size:0.65rem;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.06em;}
+
+/* ── DROPDOWN RECS ── */
+.comp-section{border-bottom:1px solid var(--border);}
+.comp-section:last-child{border:none;}
+.comp-toggle{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;cursor:pointer;transition:background 0.15s;user-select:none;}
+.comp-toggle:hover{background:#f7f9ff;}
+.comp-tl{display:flex;align-items:center;gap:11px;}
+.comp-thumb{width:42px;height:42px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex-shrink:0;}
+.comp-name{font-weight:700;font-size:0.86rem;color:var(--dark);}
+.comp-spec{font-size:0.73rem;color:var(--muted);margin-top:2px;}
+.comp-tr{display:flex;align-items:center;gap:9px;flex-shrink:0;}
+.comp-price{font-family:'Sora',sans-serif;font-weight:800;font-size:0.88rem;color:var(--green-dark);}
+.carrow{color:var(--muted);font-size:0.72rem;transition:transform 0.2s;}
+.carrow.open{transform:rotate(180deg);}
+.cbadge{display:inline-block;background:var(--green-light);color:var(--green-dark);font-size:0.62rem;font-weight:700;padding:2px 6px;border-radius:5px;}
+.cdrop{display:none;background:#f8fafb;border-top:1px solid var(--border);}
+.cdrop.open{display:block;}
+.prod-opt{display:flex;align-items:flex-start;justify-content:space-between;padding:12px 18px 12px 26px;border-bottom:1px solid #eef0f4;gap:10px;}
+.prod-opt:last-child{border:none;}
+.prod-info{flex:1;min-width:0;}
+.prod-title{font-weight:600;font-size:0.83rem;color:var(--dark);margin-bottom:2px;}
+.prod-sub{font-size:0.72rem;color:var(--muted);line-height:1.4;}
+.prod-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;}
+.prod-price{font-family:'Sora',sans-serif;font-weight:800;font-size:0.83rem;color:var(--dark);}
+.aff-btns{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;}
+.abtn{display:inline-flex;align-items:center;gap:3px;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:0.7rem;font-weight:700;cursor:pointer;text-decoration:none;transition:opacity 0.15s;white-space:nowrap;}
+.abtn:hover{opacity:0.85;}
+.abtn.shopee{background:#ee4d2d;}
+.abtn.lazada{background:#0f146b;}
+.abtn.tiktok{background:#010101;}
+.abtn.tiktok:hover{opacity:0.8;}
+
+/* ── WIRING DIAGRAM ── */
+.wire-canvas-wrap{padding:16px;overflow-x:auto;}
+.wire-canvas-wrap svg{display:block;margin:0 auto;max-width:100%;}
+
+/* ── STEP LIST ── */
+.steps-list{padding:16px 18px;}
+.step-item{display:flex;gap:12px;margin-bottom:14px;}
+.step-item:last-child{margin-bottom:0;}
+.step-num{width:26px;height:26px;border-radius:50%;background:var(--dark);color:var(--lime);font-family:'Sora',sans-serif;font-weight:800;font-size:0.75rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.step-body h4{font-family:'Sora',sans-serif;font-weight:700;font-size:0.85rem;color:var(--dark);margin-bottom:3px;}
+.step-body p{font-size:0.78rem;color:var(--muted);line-height:1.55;}
+.step-body .tip{background:#fff8ee;border:1px solid #ffe0b0;border-radius:7px;padding:7px 10px;margin-top:6px;font-size:0.73rem;color:#8a6000;line-height:1.5;}
+
+/* ── SERIES/PARALLEL COMPARE ── */
+.sp-compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;}
+.sp-card{border-radius:12px;padding:14px;border:2px solid transparent;}
+.sp-card.recommended{border-color:var(--green);}
+.sp-card h4{font-family:'Sora',sans-serif;font-weight:800;font-size:0.85rem;margin-bottom:8px;}
+.sp-row{display:flex;justify-content:space-between;font-size:0.76rem;margin-bottom:5px;}
+.sp-row span:last-child{font-weight:700;}
+.sp-badge{display:inline-block;font-size:0.63rem;font-weight:700;padding:2px 7px;border-radius:5px;margin-bottom:6px;}
+.sp-badge.good{background:var(--green-light);color:var(--green-dark);}
+.sp-badge.warn{background:#fff3cd;color:#856404;}
+.combo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;padding:14px;}
+.combo-card{background:#f8fafb;border-radius:10px;padding:12px;border:1.5px solid var(--border);cursor:pointer;transition:all 0.15s;text-align:center;}
+.combo-card:hover,.combo-card.sel-combo{background:var(--dark);border-color:var(--dark);}
+.combo-card:hover .cc-val,.combo-card.sel-combo .cc-val{color:var(--lime);}
+.combo-card:hover .cc-lbl,.combo-card.sel-combo .cc-lbl{color:rgba(255,255,255,0.5);}
+.cc-val{font-family:'Sora',sans-serif;font-weight:800;font-size:0.88rem;color:var(--dark);}
+.cc-lbl{font-size:0.67rem;color:var(--muted);margin-top:2px;}
+
+/* ── INFO CHIPS ── */
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;padding:14px;}
+.chip{background:#f0f4fa;border-radius:8px;padding:8px 12px;font-size:0.75rem;}
+.chip strong{display:block;font-family:'Sora',sans-serif;font-size:0.82rem;color:var(--dark);margin-bottom:1px;}
+.chip span{color:var(--muted);}
+.chip.green{background:var(--green-light);} .chip.green strong{color:var(--green-dark);}
+.chip.red{background:#fff0f0;} .chip.red strong{color:var(--red);}
+.chip.blue{background:#e8f0fe;} .chip.blue strong{color:var(--blue);}
+.chip.yellow{background:#fffbeb;} .chip.yellow strong{color:#b45309;}
+
+/* ── DISCLAIMER ── */
+.disc{background:#fff8ee;border:1px solid #ffe0b0;border-radius:11px;padding:12px 15px;margin-top:10px;font-size:0.74rem;color:#8a6000;line-height:1.6;}
+.share-row{display:flex;gap:9px;margin-top:10px;flex-wrap:wrap;}
+.sbtn{flex:1;min-width:130px;background:var(--dark);color:#fff;border:none;border-radius:11px;padding:12px;font-family:'Sora',sans-serif;font-size:0.8rem;font-weight:700;cursor:pointer;text-align:center;transition:background 0.15s;}
+.sbtn:hover{background:#1a2236;}
+.sbtn.lime{background:var(--lime);color:var(--dark);}
+.sbtn.lime:hover{background:var(--lime-dark);}
+
+/* ── HOME ── */
+.home-hero{background:var(--dark);padding:60px 5vw 0;text-align:center;position:relative;overflow:hidden;}
+.home-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 50% at 20% 50%,rgba(200,241,53,0.07),transparent),radial-gradient(ellipse 60% 60% at 80% 50%,rgba(0,200,83,0.06),transparent);pointer-events:none;}
+.home-hero::after{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;}
+.hero-inner{position:relative;z-index:2;padding-bottom:60px;}
+.eyebrow{display:inline-flex;align-items:center;gap:6px;background:rgba(230,57,70,0.15);border:1px solid rgba(230,57,70,0.3);color:#ff8a93;font-size:0.7rem;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;padding:4px 12px;border-radius:20px;margin-bottom:22px;}
+.home-hero h1{font-family:'Sora',sans-serif;font-size:clamp(2.2rem,5.5vw,3.8rem);font-weight:900;color:#fff;line-height:1.07;margin-bottom:16px;letter-spacing:-0.03em;}
+.h1-s{text-decoration:line-through;color:#ff6b6b;opacity:0.75;}
+.h1-l{color:var(--lime);}
+.home-hero p{color:rgba(255,255,255,0.5);font-size:0.95rem;max-width:440px;margin:0 auto 40px;line-height:1.75;}
+.bill-form{max-width:420px;margin:0 auto;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:24px 22px;}
+.flabel-w{display:block;color:rgba(255,255,255,0.45);font-size:0.7rem;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;margin-bottom:9px;}
+.irow{display:flex;border-radius:11px;overflow:hidden;border:1.5px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.06);}
+.ipfx{background:rgba(200,241,53,0.12);color:var(--lime);font-family:'Sora',sans-serif;font-weight:800;font-size:1.1rem;padding:12px 15px;border-right:1.5px solid rgba(255,255,255,0.1);flex-shrink:0;}
+.irow input{flex:1;background:none;border:none;outline:none;color:#fff;font-family:'Sora',sans-serif;font-weight:700;font-size:1.3rem;padding:12px 13px;min-width:0;}
+.irow input::placeholder{color:rgba(255,255,255,0.18);}
+.rate-row{display:flex;align-items:center;justify-content:space-between;margin:10px 0 16px;}
+.rate-row label{color:rgba(255,255,255,0.38);font-size:0.73rem;}
+.rate-row select{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);border-radius:7px;color:rgba(255,255,255,0.7);padding:5px 9px;font-size:0.78rem;outline:none;cursor:pointer;}
+.rate-row select option{background:#1a1a2e;color:#fff;}
+.calc-btn-main{width:100%;background:linear-gradient(135deg,var(--lime),var(--lime-dark));color:var(--dark);border:none;border-radius:11px;padding:14px;font-family:'Sora',sans-serif;font-size:0.92rem;font-weight:800;cursor:pointer;transition:transform 0.15s,box-shadow 0.15s;box-shadow:0 4px 18px rgba(200,241,53,0.25);}
+.calc-btn-main:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(200,241,53,0.4);}
+
+.tools-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:680px;margin:0 auto;padding:32px 5vw 40px;position:relative;z-index:2;}
+.tc{background:rgba(255,255,255,0.06);border:1.5px solid rgba(255,255,255,0.1);border-radius:13px;padding:16px 12px;text-align:center;cursor:pointer;transition:all 0.18s;}
+.tc:hover{background:rgba(200,241,53,0.1);border-color:rgba(200,241,53,0.4);transform:translateY(-2px);}
+.tc.dim{opacity:0.35;cursor:default;pointer-events:none;}
+.tc-icon{font-size:1.6rem;margin-bottom:7px;}
+.tc h3{font-family:'Sora',sans-serif;font-size:0.75rem;font-weight:700;color:#fff;margin-bottom:3px;}
+.tc p{font-size:0.67rem;color:rgba(255,255,255,0.4);line-height:1.4;}
+
+/* ── RESULT PAGE (bill calc) ── */
+.res-summary{background:var(--dark2);border-radius:16px;padding:20px;margin-bottom:12px;text-align:center;border:1px solid rgba(255,255,255,0.06);}
+.res-tag{display:inline-flex;align-items:center;gap:4px;background:rgba(200,241,53,0.12);border:1px solid rgba(200,241,53,0.28);color:var(--lime);font-size:0.65rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:3px 10px;border-radius:20px;margin-bottom:8px;}
+.res-summary h2{font-family:'Sora',sans-serif;font-weight:900;font-size:1rem;color:#fff;margin-bottom:3px;}
+.res-summary p{color:rgba(255,255,255,0.4);font-size:0.78rem;}
+.spills{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:12px;}
+.pill{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);border-radius:30px;padding:4px 12px;font-size:0.73rem;color:rgba(255,255,255,0.6);}
+.pill strong{color:var(--lime);font-family:'Sora',sans-serif;}
+.roi-grid{display:grid;grid-template-columns:1fr 1fr;}
+.roi-cell{padding:14px 18px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);}
+.roi-cell:nth-child(2n){border-right:none;}
+.roi-cell:nth-last-child(-n+2){border-bottom:none;}
+.roi-cell.span2{grid-column:span 2;border-right:none;}
+.roi-lbl{font-size:0.68rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;}
+.roi-val{font-family:'Sora',sans-serif;font-weight:800;font-size:1.05rem;color:var(--text);}
+.roi-val.g{color:var(--green-dark);}
+.roi-val.r{color:var(--red);}
+.panel-visual{padding:18px;text-align:center;}
+.pvwatt{font-family:'Sora',sans-serif;font-size:2.4rem;font-weight:900;color:var(--dark);}
+.pvwatt small{font-size:0.85rem;color:var(--muted);font-weight:400;}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:4px;margin:12px 0;}
+.pcell{aspect-ratio:1.4;background:linear-gradient(135deg,#1a2a4a,#2a4a7a);border-radius:3px;border:1px solid #3a5a9a;}
+
+/* ── LOADING ── */
+#ls{display:none;position:fixed;inset:0;z-index:999;background:var(--dark);align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+#ls.show{display:flex;}
+.spin{width:42px;height:42px;border:4px solid rgba(200,241,53,0.15);border-top:4px solid var(--lime);border-radius:50%;animation:sp 0.75s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg);}}
+#ls p{color:rgba(255,255,255,0.4);font-size:0.83rem;}
+
+@media(max-width:480px){
+  .frow{grid-template-columns:1fr 1fr;}
+  .frow.tri{grid-template-columns:1fr 1fr;}
+  .tools-grid{grid-template-columns:repeat(2,1fr);}
+  .sp-compare{grid-template-columns:1fr;}
+  .prod-opt{flex-direction:column;}
+  .prod-right{align-items:flex-start;}
+  .roi-grid{grid-template-columns:1fr 1fr;}
+}
+
+/* ════════════════════════════════════════
+   AFFILIATE MANAGER
+════════════════════════════════════════ */
+.aff-setup{max-width:480px;margin:40px auto;padding:0 16px 80px;}
+.aff-setup-card{background:var(--dark2);border-radius:20px;padding:32px 28px;border:1px solid rgba(255,255,255,0.08);}
+.aff-setup-card h2{font-family:'Sora',sans-serif;font-weight:900;font-size:1.3rem;color:#fff;margin-bottom:6px;}
+.aff-setup-card p{font-size:0.82rem;color:rgba(255,255,255,0.45);margin-bottom:24px;line-height:1.6;}
+.aff-field{margin-bottom:14px;}
+.aff-field label{display:block;font-size:0.7rem;font-weight:700;color:rgba(255,255,255,0.45);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:7px;}
+.aff-field input{width:100%;background:rgba(255,255,255,0.06);border:1.5px solid rgba(255,255,255,0.12);border-radius:10px;padding:12px 14px;color:#fff;font-family:'Sora',sans-serif;font-weight:600;font-size:0.9rem;outline:none;transition:border-color 0.15s;}
+.aff-field input:focus{border-color:var(--lime);}
+.aff-field input::placeholder{color:rgba(255,255,255,0.2);}
+.aff-connect-btn{width:100%;background:linear-gradient(135deg,var(--lime),var(--lime-dark));color:var(--dark);border:none;border-radius:11px;padding:14px;font-family:'Sora',sans-serif;font-size:0.92rem;font-weight:800;cursor:pointer;margin-top:8px;transition:transform 0.15s,box-shadow 0.15s;box-shadow:0 4px 18px rgba(200,241,53,0.25);}
+.aff-connect-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(200,241,53,0.4);}
+.aff-sql-wrap{background:rgba(0,0,0,0.3);border-radius:10px;padding:14px;margin-top:18px;border:1px solid rgba(255,255,255,0.08);}
+.aff-sql-wrap label{font-size:0.68rem;font-weight:700;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.08em;display:block;margin-bottom:8px;}
+.aff-sql-wrap pre{font-size:0.67rem;color:rgba(255,255,255,0.5);white-space:pre-wrap;line-height:1.6;font-family:monospace;}
+.aff-sql-copy-btn{margin-top:8px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:7px;color:rgba(255,255,255,0.6);font-size:0.72rem;font-weight:600;padding:6px 14px;cursor:pointer;transition:all 0.15s;}
+.aff-sql-copy-btn:hover{background:rgba(255,255,255,0.12);color:#fff;}
+/* manager layout */
+.aff-manager{display:flex;height:calc(100vh - 56px);overflow:hidden;}
+.aff-sidebar{width:210px;flex-shrink:0;background:var(--dark2);border-right:1px solid rgba(255,255,255,0.07);overflow-y:auto;display:flex;flex-direction:column;}
+.aff-sidebar-head{padding:16px 14px 12px;border-bottom:1px solid rgba(255,255,255,0.06);}
+.aff-sidebar-head h3{font-family:'Sora',sans-serif;font-weight:800;font-size:0.8rem;color:#fff;margin-bottom:2px;}
+.aff-sidebar-head span{font-size:0.68rem;color:rgba(255,255,255,0.3);}
+.aff-cat-btn{display:flex;align-items:center;gap:9px;width:100%;background:none;border:none;padding:11px 14px;cursor:pointer;transition:background 0.13s;color:rgba(255,255,255,0.6);text-align:left;border-bottom:1px solid rgba(255,255,255,0.04);}
+.aff-cat-btn:hover{background:rgba(255,255,255,0.05);}
+.aff-cat-btn.active{background:rgba(200,241,53,0.1);border-left:3px solid var(--lime);}
+.aff-cat-btn.active .acn{color:var(--lime);}
+.aci{font-size:1rem;width:20px;text-align:center;flex-shrink:0;}
+.acn{font-family:'Sora',sans-serif;font-weight:700;font-size:0.76rem;flex:1;}
+.acc{background:rgba(255,255,255,0.1);border-radius:10px;font-size:0.6rem;font-weight:700;color:rgba(255,255,255,0.35);padding:1px 6px;flex-shrink:0;}
+.aff-cat-btn.active .acc{background:rgba(200,241,53,0.2);color:var(--lime);}
+.aff-sidebar-foot{margin-top:auto;padding:12px 14px;border-top:1px solid rgba(255,255,255,0.06);}
+.aff-disconnect{width:100%;background:rgba(230,57,70,0.12);border:1px solid rgba(230,57,70,0.25);border-radius:8px;color:#ff8a93;font-size:0.72rem;font-weight:700;padding:8px;cursor:pointer;transition:all 0.15s;}
+.aff-disconnect:hover{background:rgba(230,57,70,0.22);}
+/* main panel */
+.aff-main{flex:1;overflow-y:auto;background:var(--bg);}
+.aff-main-head{background:#fff;border-bottom:1px solid var(--border);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:10;}
+.aff-main-title h2{font-family:'Sora',sans-serif;font-weight:800;font-size:0.95rem;color:var(--dark);margin-bottom:1px;}
+.aff-main-title span{font-size:0.72rem;color:var(--muted);}
+.aff-add-btn{background:var(--dark);color:var(--lime);border:none;border-radius:9px;padding:9px 14px;font-family:'Sora',sans-serif;font-weight:700;font-size:0.78rem;cursor:pointer;white-space:nowrap;transition:background 0.15s;display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.aff-add-btn:hover{background:#1a2236;}
+.aff-search{flex:1;max-width:200px;border:1.5px solid var(--border);border-radius:9px;padding:8px 11px;font-size:0.8rem;outline:none;color:var(--text);transition:border-color 0.15s;}
+.aff-search:focus{border-color:var(--blue);}
+/* product cards */
+.aff-products{padding:14px;}
+.aff-pcard{background:#fff;border-radius:14px;border:1.5px solid var(--border);margin-bottom:10px;overflow:hidden;transition:box-shadow 0.15s;}
+.aff-pcard:hover{box-shadow:0 3px 14px rgba(0,0,0,0.09);}
+.aff-pcard.inactive{opacity:0.5;}
+.aff-pcard-top{display:flex;align-items:flex-start;padding:13px 14px;gap:11px;}
+.aff-pc-icon{width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0;}
+.aff-pc-body{flex:1;min-width:0;}
+.aff-pc-name{font-family:'Sora',sans-serif;font-weight:800;font-size:0.85rem;color:var(--dark);}
+.aff-pc-brand{font-size:0.7rem;color:var(--muted);margin-top:1px;}
+.aff-pc-specs{font-size:0.71rem;color:var(--muted);margin-top:3px;line-height:1.4;}
+.aff-pc-actions{display:flex;gap:5px;flex-shrink:0;align-items:center;}
+.aff-act{background:none;border:1.5px solid var(--border);border-radius:7px;padding:5px 9px;font-size:0.7rem;font-weight:600;cursor:pointer;transition:all 0.15s;color:var(--muted);}
+.aff-act.edit:hover{border-color:var(--blue);color:var(--blue);}
+.aff-act.del:hover{border-color:var(--red);color:var(--red);}
+.aff-pcard-links{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px 63px;}
+.aff-lchip{display:inline-flex;align-items:center;gap:4px;border-radius:7px;padding:5px 10px;font-size:0.7rem;font-weight:700;cursor:pointer;border:none;transition:opacity 0.15s;text-decoration:none;}
+.aff-lchip:hover{opacity:0.75;}
+.aff-lchip.shopee{background:#fff0ec;color:#ee4d2d;border:1px solid #ffd4cb;}
+.aff-lchip.lazada{background:#eef0ff;color:#0f146b;border:1px solid #c5c9f0;}
+.aff-lchip.tiktok{background:#f0f0f0;color:#010101;border:1px solid #d0d0d0;}
+.aff-lchip.empty{background:#f5f5f5;color:#bbb;border:1px solid #e8e8e8;cursor:default;}
+.aff-price-tag{font-family:'Sora',sans-serif;font-size:0.7rem;font-weight:700;color:var(--green-dark);background:var(--green-light);border-radius:5px;padding:2px 7px;}
+/* toggle */
+.aff-toggle{position:relative;width:36px;height:20px;cursor:pointer;flex-shrink:0;}
+.aff-toggle input{opacity:0;width:0;height:0;position:absolute;}
+.att{position:absolute;inset:0;background:#dde3ec;border-radius:20px;transition:background 0.2s;}
+.aff-toggle input:checked~.att{background:var(--green);}
+.atth{position:absolute;left:3px;top:3px;width:14px;height:14px;background:#fff;border-radius:50%;transition:left 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.15);}
+.aff-toggle input:checked~.atth{left:19px;}
+/* empty state */
+.aff-empty{text-align:center;padding:56px 20px;color:var(--muted);}
+.aff-empty-icon{font-size:2.2rem;margin-bottom:10px;}
+.aff-empty h3{font-family:'Sora',sans-serif;font-weight:700;font-size:0.92rem;color:var(--text);margin-bottom:5px;}
+.aff-empty p{font-size:0.78rem;line-height:1.6;}
+/* skeleton */
+.skel{background:linear-gradient(90deg,#f0f2f5 25%,#e8ecf0 50%,#f0f2f5 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:8px;height:18px;}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+/* modal */
+.aff-modal-bg{display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.6);backdrop-filter:blur(3px);align-items:flex-end;justify-content:center;}
+.aff-modal-bg.open{display:flex;}
+@media(min-width:600px){.aff-modal-bg{align-items:center;}}
+.aff-modal{background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:540px;max-height:92vh;overflow-y:auto;padding:22px 18px 32px;}
+@media(min-width:600px){.aff-modal{border-radius:20px;}}
+.aff-modal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.aff-modal-hd h3{font-family:'Sora',sans-serif;font-weight:800;font-size:0.98rem;color:var(--dark);}
+.aff-modal-x{background:none;border:1.5px solid var(--border);border-radius:8px;width:30px;height:30px;cursor:pointer;color:var(--muted);font-size:1rem;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
+.aff-modal-x:hover{border-color:var(--red);color:var(--red);}
+.aff-mfield{margin-bottom:12px;}
+.aff-mfield label{display:block;font-size:0.68rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:6px;}
+.aff-mfield input,.aff-mfield select,.aff-mfield textarea{width:100%;border:1.5px solid var(--border);border-radius:9px;padding:10px 12px;font-size:0.86rem;color:var(--text);outline:none;transition:border-color 0.15s;font-family:'Inter',sans-serif;}
+.aff-mfield input:focus,.aff-mfield select:focus,.aff-mfield textarea:focus{border-color:var(--blue);}
+.aff-mfield textarea{resize:vertical;min-height:58px;}
+.aff-m2col{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.aff-msec{font-size:0.68rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin:16px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.aff-msave{width:100%;background:var(--dark);color:#fff;border:none;border-radius:11px;padding:13px;font-family:'Sora',sans-serif;font-weight:800;font-size:0.9rem;cursor:pointer;margin-top:6px;transition:background 0.15s;}
+.aff-msave:hover{background:#1a2236;}
+.aff-msave:disabled{opacity:0.45;cursor:not-allowed;}
+/* toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--dark);color:#fff;padding:10px 20px;border-radius:30px;font-size:0.8rem;font-weight:600;z-index:999;transition:transform 0.3s;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,0.35);}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.toast.ok{background:var(--green-dark);}
+.toast.err{background:var(--red);}
+/* confirm dialog */
+.aff-confirm{display:none;position:fixed;inset:0;z-index:600;background:rgba(0,0,0,0.65);align-items:center;justify-content:center;padding:20px;}
+.aff-confirm.open{display:flex;}
+.aff-confirm-box{background:#fff;border-radius:16px;padding:24px;max-width:320px;width:100%;text-align:center;}
+.aff-confirm-box h4{font-family:'Sora',sans-serif;font-weight:800;font-size:0.95rem;color:var(--dark);margin-bottom:8px;}
+.aff-confirm-box p{font-size:0.82rem;color:var(--muted);margin-bottom:20px;line-height:1.5;}
+.aff-confirm-btns{display:flex;gap:10px;}
+.aff-confirm-btns button{flex:1;padding:11px;border-radius:10px;font-family:'Sora',sans-serif;font-weight:700;font-size:0.85rem;cursor:pointer;border:none;transition:opacity 0.15s;}
+.aff-confirm-btns button:first-child{background:#f5f5f5;color:var(--muted);}
+.aff-confirm-btns button:last-child{background:var(--red);color:#fff;}
+.aff-confirm-btns button:hover{opacity:0.85;}
+/* mobile sidebar */
+@media(max-width:600px){
+  .aff-manager{flex-direction:column;height:auto;}
+  .aff-sidebar{width:100%;flex-direction:row;overflow-x:auto;border-right:none;border-bottom:1px solid rgba(255,255,255,0.07);flex-shrink:0;scrollbar-width:none;}
+  .aff-sidebar::-webkit-scrollbar{display:none;}
+  .aff-sidebar-head,.aff-sidebar-foot{display:none;}
+  .aff-cat-btn{flex-direction:column;gap:3px;padding:10px 12px;border-bottom:none;border-right:1px solid rgba(255,255,255,0.04);flex-shrink:0;}
+  .aff-cat-btn.active{border-left:none;border-bottom:3px solid var(--lime);}
+  .acn{font-size:0.63rem;}
+  .acc{display:none;}
+  .aff-main{overflow-y:visible;}
+}
+
+/* ── AUTH SCREENS ── */
+.auth-wrap{max-width:420px;margin:48px auto;padding:0 16px 80px;}
+.auth-card{background:var(--dark2);border-radius:22px;padding:32px 28px;border:1px solid rgba(255,255,255,0.08);box-shadow:0 8px 40px rgba(0,0,0,0.4);}
+.auth-logo{text-align:center;margin-bottom:24px;}
+.auth-logo-icon{width:52px;height:52px;background:var(--lime);border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:1.6rem;margin-bottom:10px;}
+.auth-logo h2{font-family:'Sora',sans-serif;font-weight:900;font-size:1.15rem;color:#fff;margin-bottom:3px;}
+.auth-logo p{font-size:0.78rem;color:rgba(255,255,255,0.4);}
+.auth-field{margin-bottom:14px;}
+.auth-field label{display:block;font-size:0.68rem;font-weight:700;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:7px;}
+.auth-field input{width:100%;background:rgba(255,255,255,0.06);border:1.5px solid rgba(255,255,255,0.1);border-radius:11px;padding:13px 14px;color:#fff;font-family:'Sora',sans-serif;font-weight:600;font-size:0.95rem;outline:none;transition:border-color 0.15s;letter-spacing:0.02em;}
+.auth-field input:focus{border-color:var(--lime);}
+.auth-field input::placeholder{color:rgba(255,255,255,0.18);font-weight:400;}
+.auth-field input.err{border-color:var(--red);}
+.auth-btn{width:100%;background:linear-gradient(135deg,var(--lime),var(--lime-dark));color:var(--dark);border:none;border-radius:11px;padding:14px;font-family:'Sora',sans-serif;font-size:0.92rem;font-weight:800;cursor:pointer;margin-top:4px;transition:transform 0.15s,box-shadow 0.15s;box-shadow:0 4px 18px rgba(200,241,53,0.25);}
+.auth-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(200,241,53,0.4);}
+.auth-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+.auth-btn.danger{background:linear-gradient(135deg,var(--red),#b02030);color:#fff;box-shadow:0 4px 16px rgba(230,57,70,0.3);}
+.auth-link{width:100%;background:none;border:none;color:rgba(255,255,255,0.45);font-size:0.8rem;cursor:pointer;margin-top:12px;padding:6px;transition:color 0.15s;display:block;text-align:center;}
+.auth-link:hover{color:var(--lime);}
+.auth-err{background:rgba(230,57,70,0.12);border:1px solid rgba(230,57,70,0.3);border-radius:9px;padding:10px 14px;font-size:0.8rem;color:#ff8a93;margin-bottom:14px;display:none;}
+.auth-err.show{display:block;}
+.auth-ok{background:rgba(0,200,83,0.1);border:1px solid rgba(0,200,83,0.25);border-radius:9px;padding:10px 14px;font-size:0.8rem;color:#5de890;margin-bottom:14px;display:none;}
+.auth-ok.show{display:block;}
+/* 2FA OTP input */
+.otp-row{display:flex;gap:8px;justify-content:center;margin:8px 0 16px;}
+.otp-digit{width:44px;height:52px;background:rgba(255,255,255,0.07);border:1.5px solid rgba(255,255,255,0.15);border-radius:10px;text-align:center;font-family:'Sora',sans-serif;font-weight:800;font-size:1.3rem;color:#fff;outline:none;transition:border-color 0.15s;}
+.otp-digit:focus{border-color:var(--lime);}
+.otp-digit.err{border-color:var(--red);}
+.auth-divider{display:flex;align-items:center;gap:10px;margin:20px 0;color:rgba(255,255,255,0.2);font-size:0.75rem;}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,0.08);}
+/* TOTP setup box */
+.totp-box{background:rgba(0,0,0,0.3);border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,0.07);margin-bottom:16px;}
+.totp-box label{font-size:0.68rem;font-weight:700;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.08em;display:block;margin-bottom:8px;}
+.totp-secret{font-family:'Courier New',monospace;font-size:0.82rem;color:var(--lime);letter-spacing:0.12em;word-break:break-all;line-height:1.7;}
+.totp-qr{display:flex;justify-content:center;margin:12px 0;}
+.totp-qr canvas{border-radius:8px;}
+/* password strength */
+.pw-strength{height:3px;border-radius:3px;margin-top:6px;transition:all 0.3s;background:#333;}
+.pw-strength.weak{background:var(--red);width:33%;}
+.pw-strength.med{background:var(--yellow);width:66%;}
+.pw-strength.strong{background:var(--green);width:100%;}
+.pw-hint{font-size:0.68rem;color:rgba(255,255,255,0.3);margin-top:4px;}
+/* SQL box inside setup */
+.aff-sql-wrap{background:rgba(0,0,0,0.3);border-radius:10px;padding:14px;margin-top:18px;border:1px solid rgba(255,255,255,0.08);}
+.aff-sql-wrap label{font-size:0.68rem;font-weight:700;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.08em;display:block;margin-bottom:8px;}
+.aff-sql-wrap pre{font-size:0.67rem;color:rgba(255,255,255,0.5);white-space:pre-wrap;line-height:1.6;font-family:monospace;}
+.aff-sql-copy-btn{margin-top:8px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:7px;color:rgba(255,255,255,0.6);font-size:0.72rem;font-weight:600;padding:6px 14px;cursor:pointer;transition:all 0.15s;}
+.aff-sql-copy-btn:hover{background:rgba(255,255,255,0.12);color:#fff;}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo" onclick="goHome()">
+    <div class="logo-mark">☀️</div>
+    <span class="logo-text">Bungang<span> Araw</span></span>
+  </div>
+  <button class="ham-btn" id="ham-btn" onclick="toggleMenu()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- DROPDOWN MENU -->
+<div id="nav-menu" class="nav-menu">
+  <div class="nav-menu-inner">
+    <button class="nmitem active" id="ntb-home" onclick="goHome();toggleMenu()">
+      <span class="nmicon">🏠</span><span class="nmtxt">Home</span><span class="nmchev">›</span>
+    </button>
+    <button class="nmitem" id="ntb-panel" onclick="goPage('panel-calc');toggleMenu()">
+      <span class="nmicon">☀️</span><span class="nmtxt">Panel Required Calculator</span><span class="nmchev">›</span>
+    </button>
+    <button class="nmitem" id="ntb-battery" onclick="goPage('battery-calc');toggleMenu()">
+      <span class="nmicon">🔋</span><span class="nmtxt">Battery Required Calculator</span><span class="nmchev">›</span>
+    </button>
+    <button class="nmitem" id="ntb-combo" onclick="goPage('combo-calc');toggleMenu()">
+      <span class="nmicon">⚡</span><span class="nmtxt">Series / Parallel Calculator</span><span class="nmchev">›</span>
+    </button>
+    <button class="nmitem" id="ntb-diy" onclick="goPage('diy-calc');toggleMenu()">
+      <span class="nmicon">🔧</span><span class="nmtxt">DIY Battery Pack Builder</span><span class="nmchev">›</span>
+    </button>
+    <div class="nm-divider"></div>
+    <button class="nmitem" id="ntb-breaker" onclick="goPage('breaker-calc');toggleMenu()">
+      <span class="nmicon">🔩</span><span class="nmtxt">Breaker Sizing</span><span class="nmchev">›</span>
+    </button>
+    <button class="nmitem" id="ntb-wire" onclick="goPage('wire-calc');toggleMenu()">
+      <span class="nmicon">🔌</span><span class="nmtxt">Wire Sizing</span><span class="nmchev">›</span>
+    </button>
+    <button class="nmitem" id="ntb-duration" onclick="goPage('duration-calc');toggleMenu()">
+      <span class="nmicon">⏱️</span><span class="nmtxt">Power Duration</span><span class="nmchev">›</span>
+    </button>
+    <button class="nmitem" id="ntb-tools" onclick="goPage('useful-tools');toggleMenu()">
+      <span class="nmicon">🛠️</span><span class="nmtxt">Useful Tools</span><span class="nmchev">›</span>
+    </button>
+    <div class="nm-divider"></div>
+    <button class="nmitem" id="ntb-aff" onclick="goPage('affiliate');toggleMenu()">
+      <span class="nmicon">🔗</span><span class="nmtxt">Affiliate Manager</span><span class="nmchev">›</span>
+    </button>
+    <div class="nm-divider"></div>
+    <div class="nm-footer">Bungang Araw ☀️ Solar Tools 🇵🇭</div>
+  </div>
+</div>
+<div id="nav-overlay" class="nav-overlay" onclick="toggleMenu()"></div>
+<div id="ls"><div class="spin"></div><p>Crunching numbers...</p></div>
+
+<!-- ════════════════════════════
+  HOME
+════════════════════════════ -->
+<div id="page-home" class="page active">
+  <div class="home-hero">
+    <div class="hero-inner">
+      <div class="eyebrow">☀️ Libreng Solar Calculator para sa Pilipino</div>
+      <h1>Tapusin na ang<br><span class="h1-s">Mataas na Bayad.</span><br><span class="h1-l">Bungang Araw ☀️</span></h1>
+      <p>Ilagay ang iyong buwanang bayad sa kuryente at makakuha ng kumpletong solar setup — gastos, ROI, rekomendasyon, at mga link para bilhin.</p>
+      <div class="bill-form">
+        <label class="flabel-w">Average monthly Meralco bill</label>
+        <div class="irow">
+          <div class="ipfx">₱</div>
+          <input type="number" id="bill-input" placeholder="3,500" min="100" max="500000" onkeydown="if(event.key==='Enter')runCalc()">
+        </div>
+        <div class="rate-row">
+          <label>Rate per kWh</label>
+          <select id="rate-select">
+            <option value="9">₱9 / kWh</option><option value="10">₱10 / kWh</option>
+            <option value="11">₱11 / kWh</option><option value="12" selected>₱12 / kWh (avg)</option>
+            <option value="13">₱13 / kWh</option><option value="14">₱14 / kWh</option>
+          </select>
+        </div>
+        <button class="calc-btn-main" onclick="runCalc()">⚡ Calculate My Solar Setup</button>
+      </div>
+    </div>
+    <div class="tools-grid">
+      <div class="tc" onclick="goPage('panel-calc')"><div class="tc-icon">☀️</div><h3>Panel Required</h3><p>Watts to fill your battery</p></div>
+      <div class="tc" onclick="goPage('battery-calc')"><div class="tc-icon">🔋</div><h3>Battery Required</h3><p>Ah needed for your load</p></div>
+      <div class="tc" onclick="goPage('combo-calc')"><div class="tc-icon">⚡</div><h3>Series / Parallel</h3><p>Best panel wiring combo</p></div>
+      <div class="tc" onclick="goPage('diy-calc')"><div class="tc-icon">🔧</div><h3>DIY Battery Pack</h3><p>Cell config + BMS + wiring</p></div>
+      <div class="tc" onclick="goPage('breaker-calc')"><div class="tc-icon">🔩</div><h3>Breaker Sizing</h3><p>Correct breaker for your load</p></div>
+      <div class="tc" onclick="goPage('wire-calc')"><div class="tc-icon">🔌</div><h3>Wire Sizing</h3><p>Right wire gauge for your system</p></div>
+      <div class="tc" onclick="goPage('duration-calc')"><div class="tc-icon">⏱️</div><h3>Power Duration</h3><p>How long your battery will last</p></div>
+      <div class="tc" onclick="goPage('useful-tools')"><div class="tc-icon">🛠️</div><h3>Useful Tools</h3><p>Ohm's law, charge time & more</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════
+  RESULT (bill calc)
+════════════════════════════ -->
+<div id="page-result" class="page">
+  <div class="tool-page">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="res-summary">
+      <div class="res-tag">☀️ Recommended Setup</div>
+      <h2 id="res-title">—</h2><p id="res-sub">—</p>
+      <div class="spills">
+        <div class="pill"><strong id="r-kwh">—</strong> kWh/mo</div>
+        <div class="pill"><strong id="r-kw">—</strong> kW</div>
+        <div class="pill"><strong id="r-cnt">—</strong> panels</div>
+        <div class="pill"><strong id="r-v">—</strong>V</div>
+      </div>
+    </div>
+    <div class="tcard"><div class="thead lime"><span>💰</span><h3>Cost Breakdown</h3></div><div id="cost-tbl"></div></div>
+    <div class="tcard">
+      <div class="thead green"><span>📈</span><h3>Return on Investment</h3></div>
+      <div class="roi-grid">
+        <div class="roi-cell"><div class="roi-lbl">Monthly Bill</div><div class="roi-val r" id="roi-bill">—</div></div>
+        <div class="roi-cell"><div class="roi-lbl">Monthly Savings</div><div class="roi-val g" id="roi-save">—</div></div>
+        <div class="roi-cell"><div class="roi-lbl">System Cost</div><div class="roi-val" id="roi-cost">—</div></div>
+        <div class="roi-cell"><div class="roi-lbl">Payback Period</div><div class="roi-val g" id="roi-pb">—</div></div>
+        <div class="roi-cell span2"><div class="roi-lbl">10-Year Net Savings</div><div class="roi-val g" id="roi-10">—</div></div>
+      </div>
+    </div>
+    <div class="tcard">
+      <div class="thead blue"><span>☀️</span><h3>Solar Panels</h3></div>
+      <div class="panel-visual">
+        <div class="pvwatt" id="pv-watt">— <small>W per panel</small></div>
+        <div class="pgrid" id="pv-grid"></div>
+        <p style="font-size:0.78rem;color:var(--muted);" id="pv-note">—</p>
+      </div>
+      <div id="panel-rec"></div>
+    </div>
+    <div class="tcard"><div class="thead orange"><span>⚡</span><h3>Charge Controller & Inverter</h3></div><div id="inv-rec"></div></div>
+    <div class="tcard"><div class="thead purple"><span>🔋</span><h3>Battery Bank</h3></div><div id="bat-rec"></div></div>
+    <div class="tcard"><div class="thead teal"><span>🔌</span><h3>Wiring & Protection</h3></div><div id="wire-rec"></div></div>
+    <div class="disc">⚠️ Prices are Philippine market estimates. Consult a licensed electrician before installation. Bungang Araw earns a small commission on affiliate purchases at no extra cost to you.</div>
+    <div class="share-row">
+      <button class="sbtn lime" onclick="copyLink()">🔗 Copy Link</button>
+      <button class="sbtn" onclick="window.print()">🖨️ Print / PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════
+  PANEL REQUIRED CALC
+════════════════════════════ -->
+<div id="page-panel-calc" class="page">
+  <div class="tool-page">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="tcard" style="background:var(--dark2);border:1px solid rgba(255,255,255,0.06);">
+      <div class="tbody" style="text-align:center;">
+        <div style="font-size:1.5rem;margin-bottom:6px;">☀️</div>
+        <div style="font-family:'Sora',sans-serif;font-weight:900;font-size:1.2rem;color:#fff;margin-bottom:5px;">Solar Panel Required Calculator</div>
+        <div style="font-size:0.82rem;color:rgba(255,255,255,0.45);">How many watts of panel to fully charge your battery</div>
+      </div>
+    </div>
+    <div class="tcard">
+      <div class="tbody">
+        <div style="margin-bottom:14px;"><label class="flabel">System Voltage</label>
+          <div class="btn-group" id="pc-volt-grp">
+            <div class="tbtn sel" onclick="tbtnSel(this,'pc-volt-grp');pcVolt=12;calcPC()">12V</div>
+            <div class="tbtn" onclick="tbtnSel(this,'pc-volt-grp');pcVolt=24;calcPC()">24V</div>
+            <div class="tbtn" onclick="tbtnSel(this,'pc-volt-grp');pcVolt=48;calcPC()">48V</div>
+          </div>
+        </div>
+        <div style="margin-bottom:14px;"><label class="flabel">Daily Sunshine Hours</label>
+          <div class="btn-group" id="pc-sun-grp">
+            <div class="tbtn" onclick="tbtnSel(this,'pc-sun-grp');pcSun=2;calcPC()">🌧️ Rainy<br><small>~2h</small></div>
+            <div class="tbtn" onclick="tbtnSel(this,'pc-sun-grp');pcSun=3;calcPC()">⛅ Overcast<br><small>~3h</small></div>
+            <div class="tbtn sel" onclick="tbtnSel(this,'pc-sun-grp');pcSun=4.5;calcPC()">🌤️ Cloudy<br><small>~4.5h</small></div>
+            <div class="tbtn" onclick="tbtnSel(this,'pc-sun-grp');pcSun=6;calcPC()">☀️ Sunny<br><small>~6h</small></div>
+          </div>
+        </div>
+        <div class="frow solo"><div class="fgroup"><label class="flabel">Battery Capacity (Ah)</label><input type="number" class="finput" id="pc-ah" placeholder="100" min="1" oninput="calcPC()"></div></div>
+      </div>
+    </div>
+    <div class="big-result">
+      <div class="big-val" id="pc-watt">—</div>
+      <div class="big-unit">Watts of solar panels needed</div>
+      <div class="big-pills">
+        <div class="bpill"><span class="bpill-val" id="pc-wh">—</span><span class="bpill-lbl">Energy (Wh)</span></div>
+        <div class="bpill"><span class="bpill-val" id="pc-sun-disp">4.5 hrs</span><span class="bpill-lbl">Sunshine</span></div>
+        <div class="bpill"><span class="bpill-val" id="pc-v-disp">12V</span><span class="bpill-lbl">Voltage</span></div>
+      </div>
+    </div>
+    <div class="tcard" id="pc-sugg" style="display:none;">
+      <div class="thead lime"><span>📦</span><h3>Recommended Panels — Tap to Buy</h3></div>
+      <div id="pc-sugg-list"></div>
+    </div>
+    <div class="disc">Formula: Panel Watts = (Ah × V) ÷ Sunshine Hours ÷ 0.85 efficiency</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════
+  BATTERY REQUIRED CALC
+════════════════════════════ -->
+<div id="page-battery-calc" class="page">
+  <div class="tool-page">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="tcard" style="background:var(--dark2);border:1px solid rgba(255,255,255,0.06);">
+      <div class="tbody" style="text-align:center;">
+        <div style="font-size:1.5rem;margin-bottom:6px;">🔋</div>
+        <div style="font-family:'Sora',sans-serif;font-weight:900;font-size:1.2rem;color:#fff;margin-bottom:5px;">Battery Required Calculator</div>
+        <div style="font-size:0.82rem;color:rgba(255,255,255,0.45);">How much battery capacity you need for your load</div>
+      </div>
+    </div>
+    <div class="tcard">
+      <div class="tbody">
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Daily Load (Watts)</label><input type="number" class="finput" id="bc-watts" placeholder="500" min="1" oninput="calcBC()"></div>
+          <div class="fgroup"><label class="flabel">Hours per Day</label><input type="number" class="finput" id="bc-hours" placeholder="8" min="0.5" max="24" step="0.5" oninput="calcBC()"></div>
+        </div>
+        <div style="margin-bottom:14px;"><label class="flabel">Or enter total daily Wh directly</label><input type="number" class="finput" id="bc-wh" placeholder="Leave blank to use watts × hours" min="1" oninput="calcBC()"></div>
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">System Voltage</label>
+            <div class="btn-group" id="bc-volt-grp">
+              <div class="tbtn sel" onclick="tbtnSel(this,'bc-volt-grp');bcVolt=12;calcBC()">12V</div>
+              <div class="tbtn" onclick="tbtnSel(this,'bc-volt-grp');bcVolt=24;calcBC()">24V</div>
+              <div class="tbtn" onclick="tbtnSel(this,'bc-volt-grp');bcVolt=48;calcBC()">48V</div>
+            </div>
+          </div>
+          <div class="fgroup"><label class="flabel">Days of Autonomy</label>
+            <div class="btn-group" id="bc-days-grp">
+              <div class="tbtn sel" onclick="tbtnSel(this,'bc-days-grp');bcDays=1;calcBC()">1</div>
+              <div class="tbtn" onclick="tbtnSel(this,'bc-days-grp');bcDays=2;calcBC()">2</div>
+              <div class="tbtn" onclick="tbtnSel(this,'bc-days-grp');bcDays=3;calcBC()">3</div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-bottom:14px;"><label class="flabel">Battery Chemistry</label>
+          <div class="btn-group" id="bc-chem-grp">
+            <div class="tbtn sel" onclick="tbtnSel(this,'bc-chem-grp');bcDoD=0.5;bcChem='AGM';calcBC()">AGM<br><small>50% DoD</small></div>
+            <div class="tbtn" onclick="tbtnSel(this,'bc-chem-grp');bcDoD=0.5;bcChem='GEL';calcBC()">GEL<br><small>50% DoD</small></div>
+            <div class="tbtn" onclick="tbtnSel(this,'bc-chem-grp');bcDoD=0.8;bcChem='LiFePO4';calcBC()">LiFePO4<br><small>80% DoD</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="big-result">
+      <div class="big-val" id="bc-ah">—</div>
+      <div class="big-unit">Ah of battery capacity needed</div>
+      <div class="big-pills">
+        <div class="bpill"><span class="bpill-val" id="bc-wh-disp">—</span><span class="bpill-lbl">Daily Wh</span></div>
+        <div class="bpill"><span class="bpill-val" id="bc-dod-disp">50%</span><span class="bpill-lbl">Depth of Discharge</span></div>
+        <div class="bpill"><span class="bpill-val" id="bc-days-disp">1 day</span><span class="bpill-lbl">Autonomy</span></div>
+      </div>
+    </div>
+    <div class="tcard" id="bc-rec-card" style="display:none;">
+      <div class="thead purple"><span>🔋</span><h3>Recommended Battery Banks</h3></div>
+      <div id="bc-rec-list"></div>
+    </div>
+    <div class="tcard" id="bc-notes-card" style="display:none;">
+      <div class="thead teal"><span>💡</span><h3>Notes & Tips</h3></div>
+      <div id="bc-notes"></div>
+    </div>
+    <div class="disc">Formula: Ah = (Daily Wh × Days) ÷ (Voltage × DoD) ÷ 0.85 efficiency</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════
+  SERIES / PARALLEL COMBO CALC
+════════════════════════════ -->
+<div id="page-combo-calc" class="page">
+  <div class="tool-page">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="tcard" style="background:var(--dark2);border:1px solid rgba(255,255,255,0.06);">
+      <div class="tbody" style="text-align:center;">
+        <div style="font-size:1.5rem;margin-bottom:6px;">⚡</div>
+        <div style="font-family:'Sora',sans-serif;font-weight:900;font-size:1.2rem;color:#fff;margin-bottom:5px;">Panel Series / Parallel Calculator</div>
+        <div style="font-size:0.82rem;color:rgba(255,255,255,0.45);">Find the best wiring configuration for your charge controller</div>
+      </div>
+    </div>
+    <div class="tcard">
+      <div class="thead lime"><span>☀️</span><h3>Panel Specifications</h3></div>
+      <div class="tbody">
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Panel Wattage (W)</label><input type="number" class="finput" id="sp-watt" placeholder="550" oninput="calcSP()"></div>
+          <div class="fgroup"><label class="flabel">Number of Panels</label><input type="number" class="finput" id="sp-cnt" placeholder="4" min="1" max="48" oninput="calcSP()"></div>
+        </div>
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Voc (Open Circuit V)</label><input type="number" class="finput" id="sp-voc" placeholder="41.2" step="0.1" oninput="calcSP()"></div>
+          <div class="fgroup"><label class="flabel">Vmp (Max Power V)</label><input type="number" class="finput" id="sp-vmp" placeholder="34.6" step="0.1" oninput="calcSP()"></div>
+        </div>
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Isc (Short Circuit A)</label><input type="number" class="finput" id="sp-isc" placeholder="13.8" step="0.1" oninput="calcSP()"></div>
+          <div class="fgroup"><label class="flabel">Imp (Max Power A)</label><input type="number" class="finput" id="sp-imp" placeholder="12.8" step="0.1" oninput="calcSP()"></div>
+        </div>
+      </div>
+    </div>
+    <div class="tcard">
+      <div class="thead blue"><span>🔆</span><h3>Charge Controller / Inverter Limits</h3></div>
+      <div class="tbody">
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Max Input Voltage (V)</label><input type="number" class="finput" id="sp-maxv" placeholder="145" oninput="calcSP()"></div>
+          <div class="fgroup"><label class="flabel">Max Input Current (A)</label><input type="number" class="finput" id="sp-maxi" placeholder="25" oninput="calcSP()"></div>
+        </div>
+        <div style="margin-bottom:4px;"><label class="flabel">Controller Type</label>
+          <div class="btn-group" id="sp-ctrl-grp">
+            <div class="tbtn sel" onclick="tbtnSel(this,'sp-ctrl-grp');spCtrl='MPPT';calcSP()">MPPT</div>
+            <div class="tbtn" onclick="tbtnSel(this,'sp-ctrl-grp');spCtrl='PWM';calcSP()">PWM</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="sp-results" style="display:none;">
+      <div class="tcard">
+        <div class="thead orange"><span>📊</span><h3>Series vs Parallel Comparison</h3></div>
+        <div class="sp-compare" id="sp-compare"></div>
+      </div>
+      <div class="tcard">
+        <div class="thead green"><span>🔀</span><h3>All Possible Combinations</h3></div>
+        <div style="padding:10px 14px 0;font-size:0.76rem;color:var(--muted);">Tap a combo to see its specs</div>
+        <div class="combo-grid" id="sp-combos"></div>
+        <div id="sp-combo-detail" style="display:none;">
+          <div style="border-top:1px solid var(--border);"></div>
+          <div id="sp-combo-rows"></div>
+        </div>
+      </div>
+      <div class="tcard">
+        <div class="thead teal"><span>✅</span><h3>Recommendation</h3></div>
+        <div id="sp-rec" class="tbody"></div>
+      </div>
+    </div>
+    <div id="sp-empty" class="disc" style="margin-top:10px;">Fill in panel specs above to see configurations.</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════
+  DIY BATTERY PACK BUILDER
+════════════════════════════ -->
+<div id="page-diy-calc" class="page">
+  <div class="tool-page">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="tcard" style="background:var(--dark2);border:1px solid rgba(255,255,255,0.06);">
+      <div class="tbody" style="text-align:center;">
+        <div style="font-size:1.5rem;margin-bottom:6px;">🔧</div>
+        <div style="font-family:'Sora',sans-serif;font-weight:900;font-size:1.2rem;color:#fff;margin-bottom:5px;">DIY Battery Pack Builder</div>
+        <div style="font-size:0.82rem;color:rgba(255,255,255,0.45);">Cell config · BMS · Active Balancer · Wiring Diagram</div>
+      </div>
+    </div>
+    <div class="tcard">
+      <div class="thead lime"><span>🔬</span><h3>Cell Specifications</h3></div>
+      <div class="tbody">
+        <div style="margin-bottom:14px;"><label class="flabel">Cell Chemistry</label>
+          <div class="btn-group" id="diy-chem-grp">
+            <div class="tbtn sel" onclick="tbtnSel(this,'diy-chem-grp');diyChem='lifepo4';updateCellDefaults();calcDIY()">LiFePO4<br><small>3.2V nom</small></div>
+            <div class="tbtn" onclick="tbtnSel(this,'diy-chem-grp');diyChem='lion';updateCellDefaults();calcDIY()">Li-ion<br><small>3.6V nom</small></div>
+            <div class="tbtn" onclick="tbtnSel(this,'diy-chem-grp');diyChem='nimh';updateCellDefaults();calcDIY()">NiMH<br><small>1.2V nom</small></div>
+            <div class="tbtn" onclick="tbtnSel(this,'diy-chem-grp');diyChem='custom';calcDIY()">Custom</div>
+          </div>
+        </div>
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Cell Voltage (V nominal)</label><input type="number" class="finput" id="diy-cv" placeholder="3.2" step="0.01" oninput="calcDIY()"></div>
+          <div class="fgroup"><label class="flabel">Cell Capacity (Ah)</label><input type="number" class="finput" id="diy-cah" placeholder="100" step="0.1" oninput="calcDIY()"></div>
+        </div>
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Cell Max Charge V</label><input type="number" class="finput" id="diy-cmax" placeholder="3.65" step="0.01" oninput="calcDIY()"></div>
+          <div class="fgroup"><label class="flabel">Cell Min Discharge V</label><input type="number" class="finput" id="diy-cmin" placeholder="2.5" step="0.01" oninput="calcDIY()"></div>
+        </div>
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Cell Max Current (A)</label><input type="number" class="finput" id="diy-cmax-a" placeholder="100" oninput="calcDIY()"></div>
+          <div class="fgroup"><label class="flabel">Cell Format</label>
+            <select class="fselect" id="diy-format">
+              <option value="prismatic">Prismatic (large)</option>
+              <option value="18650">Cylindrical 18650</option>
+              <option value="21700">Cylindrical 21700</option>
+              <option value="26650">Cylindrical 26650</option>
+              <option value="pouch">Pouch Cell</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tcard">
+      <div class="thead blue"><span>🎯</span><h3>Target Pack</h3></div>
+      <div class="tbody">
+        <div style="margin-bottom:14px;"><label class="flabel">Target System Voltage</label>
+          <div class="btn-group" id="diy-volt-grp">
+            <div class="tbtn sel" onclick="tbtnSel(this,'diy-volt-grp');diyVolt=12;calcDIY()">12V</div>
+            <div class="tbtn" onclick="tbtnSel(this,'diy-volt-grp');diyVolt=24;calcDIY()">24V</div>
+            <div class="tbtn" onclick="tbtnSel(this,'diy-volt-grp');diyVolt=48;calcDIY()">48V</div>
+          </div>
+        </div>
+        <div class="frow solo"><div class="fgroup"><label class="flabel">Target Capacity (Ah)</label><input type="number" class="finput" id="diy-tah" placeholder="200" oninput="calcDIY()"></div></div>
+        <div class="frow solo"><div class="fgroup"><label class="flabel">Max Continuous Discharge (A) — inverter load</label><input type="number" class="finput" id="diy-load-a" placeholder="50" oninput="calcDIY()"></div></div>
+      </div>
+    </div>
+
+    <div id="diy-results" style="display:none;">
+      <!-- Config summary -->
+      <div class="tcard">
+        <div class="thead lime"><span>📐</span><h3>Pack Configuration</h3></div>
+        <div id="diy-config"></div>
+      </div>
+      <!-- Wiring diagram -->
+      <div class="tcard">
+        <div class="thead orange"><span>🔌</span><h3>Cell Wiring Diagram</h3></div>
+        <div class="wire-canvas-wrap"><svg id="diy-svg" width="520" height="200"></svg></div>
+        <div style="padding:0 18px 14px;font-size:0.74rem;color:var(--muted);line-height:1.5;" id="diy-wire-legend"></div>
+      </div>
+      <!-- BMS -->
+      <div class="tcard">
+        <div class="thead red"><span>🛡️</span><h3>BMS (Battery Management System)</h3></div>
+        <div id="diy-bms"></div>
+      </div>
+      <!-- Active Balancer -->
+      <div class="tcard">
+        <div class="thead yellow"><span>⚖️</span><h3>Active Balancer</h3></div>
+        <div id="diy-ab"></div>
+      </div>
+      <!-- Installation steps -->
+      <div class="tcard">
+        <div class="thead green"><span>📋</span><h3>Step-by-Step Installation Guide</h3></div>
+        <div class="steps-list" id="diy-steps"></div>
+      </div>
+    </div>
+    <div class="disc">⚠️ <strong>Safety Warning:</strong> DIY battery packs can cause fire, explosion, or electrocution if assembled incorrectly. Use proper PPE, a well-ventilated workspace, and have a qualified electrician verify the completed assembly. LiFePO4 cells are safer than Li-ion but still require care.</div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// AFFILIATE LINKS — replace '#' with your links
+// ═══════════════════════════════════════════════
+const AFF={
+  p200s:'#',p200l:'#', p400s:'#',p400l:'#', p550s:'#',p550l:'#',
+  pwm20s:'#',pwm20l:'#', pwm30s:'#',pwm30l:'#',
+  mppt40s:'#',mppt40l:'#', mppt60s:'#',mppt60l:'#', mppt80s:'#',mppt80l:'#',
+  i1ks:'#',i1kl:'#', i2ks:'#',i2kl:'#', i3ks:'#',i3kl:'#', i5ks:'#',i5kl:'#',
+  b100_12s:'#',b100_12l:'#', b200_12s:'#',b200_12l:'#',
+  b100_24s:'#',b100_24l:'#', b200_24s:'#',b200_24l:'#',
+  b100_48s:'#',b100_48l:'#', lifepo4s:'#',lifepo4l:'#',
+  wire10s:'#', wire8s:'#', wire6s:'#', brks:'#', brkl:'#',
+  bms12s:'#',bms24s:'#',bms48s:'#', bms_l:'#',
+  abs:'#',abl:'#',
+};
+
+const PEAK=4.5, EFF=0.85, SAVE_R=0.85;
+const C={ppw:5,
+  scc:{p20:2800,p30:3600,m40:6500,m60:9800,m80:14000},
+  inv:{i300:3500,i500:4800,i1k:6500,i1p5:8500,i2k:11000,i3k:16000,i5k:24000,i6k:28000,i10k:45000},
+  bat:{b100_12:4800,b200_12:8500,b100_24:9600,b200_24:17000,b100_48:19200,b200_48:34000},
+  wire:{sm:2200,md:3420,lg:5500,xl:8000},
+  brk:{a20:800,a30:1000,a40:1200,a60:1500,a80:1800,a100:2200,a125:2800,a200:3800},
+};
+
+function p(n){return '₱'+Math.round(n).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function tbtnSel(el,grp){document.querySelectorAll('#'+grp+' .tbtn').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');}
+
+// ── BILL CALCULATOR ───────────────────────────
+let _bill=0,_rate=12;
+function getSpec(bill,rate){
+  const moK=bill/rate,dK=moK/30,sKw=dK/(PEAK*EFF);
+  const v=sKw>=5?48:sKw>=2?24:12;
+  const pw=sKw<0.5?200:sKw<2?400:550;
+  const cnt=Math.max(1,Math.ceil(sKw*1000/pw));
+  const pc=Math.round(cnt*pw*C.ppw);
+  let sL,sP,sA; // SCC
+  if(sKw<0.5){sL='PWM 20A SCC';sP=C.scc.p20;sA=[['Shopee',AFF.pwm20s,'shopee'],['Lazada',AFF.pwm20l,'lazada']];}
+  else if(sKw<1.2){sL='PWM 30A SCC';sP=C.scc.p30;sA=[['Shopee',AFF.pwm30s,'shopee'],['Lazada',AFF.pwm30l,'lazada']];}
+  else if(sKw<3){sL='MPPT 40A SCC';sP=C.scc.m40;sA=[['Shopee',AFF.mppt40s,'shopee'],['Lazada',AFF.mppt40l,'lazada']];}
+  else if(sKw<5){sL='MPPT 60A SCC';sP=C.scc.m60;sA=[['Shopee',AFF.mppt60s,'shopee'],['Lazada',AFF.mppt60l,'lazada']];}
+  else{sL='MPPT 80A SCC';sP=C.scc.m80;sA=[['Shopee',AFF.mppt80s,'shopee'],['Lazada',AFF.mppt80l,'lazada']];}
+  let iL,iP,iA; // inverter
+  if(sKw<0.3){iL='300W Inverter';iP=C.inv.i300;iA=[['Shopee','#','shopee']];}
+  else if(sKw<0.5){iL='500W Inverter';iP=C.inv.i500;iA=[['Shopee','#','shopee']];}
+  else if(sKw<1){iL='1000W Pure Sine Inverter';iP=C.inv.i1k;iA=[['Shopee',AFF.i1ks,'shopee'],['Lazada',AFF.i1kl,'lazada']];}
+  else if(sKw<1.5){iL='1500W Pure Sine Inverter';iP=C.inv.i1p5;iA=[['Shopee','#','shopee'],['Lazada','#','lazada']];}
+  else if(sKw<2){iL='2000W Hybrid Inverter';iP=C.inv.i2k;iA=[['Shopee',AFF.i2ks,'shopee'],['Lazada',AFF.i2kl,'lazada']];}
+  else if(sKw<3){iL='3000W Hybrid Inverter';iP=C.inv.i3k;iA=[['Shopee',AFF.i3ks,'shopee'],['Lazada',AFF.i3kl,'lazada']];}
+  else if(sKw<5){iL='5000W Hybrid Inverter';iP=C.inv.i5k;iA=[['Shopee',AFF.i5ks,'shopee'],['Lazada',AFF.i5kl,'lazada']];}
+  else if(sKw<8){iL='6000W Hybrid Inverter';iP=C.inv.i6k;iA=[['Shopee','#','shopee']];}
+  else{iL='10kW Hybrid Inverter';iP=C.inv.i10k;iA=[['Shopee','#','shopee']];}
+  let bL,bP,bCnt,bA; // battery
+  if(v===12){if(dK<1){bL='100Ah 12V AGM';bP=C.bat.b100_12;bCnt=1;bA=[['Shopee',AFF.b100_12s,'shopee'],['Lazada',AFF.b100_12l,'lazada']];}
+    else{bL='200Ah 12V AGM';bP=C.bat.b200_12;bCnt=1;bA=[['Shopee',AFF.b200_12s,'shopee'],['Lazada',AFF.b200_12l,'lazada']];}}
+  else if(v===24){if(dK<4){bL='100Ah 24V AGM Bank';bP=C.bat.b100_24;bCnt=1;bA=[['Shopee',AFF.b100_24s,'shopee'],['Lazada',AFF.b100_24l,'lazada']];}
+    else{bL='200Ah 24V AGM Bank';bP=C.bat.b200_24;bCnt=Math.ceil(dK/4);bA=[['Shopee',AFF.b200_24s,'shopee'],['Lazada',AFF.b200_24l,'lazada']];}}
+  else{if(dK<8){bL='100Ah 48V LiFePO4 Bank';bP=C.bat.b100_48;bCnt=1;bA=[['Shopee',AFF.b100_48s,'shopee'],['Lazada',AFF.brkl,'lazada']];}
+    else{bL='200Ah 48V LiFePO4 Bank';bP=C.bat.b200_48;bCnt=Math.ceil(dK/8);bA=[['Shopee',AFF.lifepo4s,'shopee'],['Lazada',AFF.lifepo4l,'lazada']];}}
+  const bF=bCnt>1?bCnt+'× '+bL:bL, bT=bP*bCnt;
+  let wL,wP,wA;
+  if(sKw<1){wL='10 AWG Solar Wire Set';wP=C.wire.sm;wA=[['Shopee',AFF.wire10s,'shopee']];}
+  else if(sKw<3){wL='8 AWG Solar Wire Set';wP=C.wire.md;wA=[['Shopee',AFF.wire8s,'shopee']];}
+  else if(sKw<6){wL='6/4 AWG Solar Wire Set';wP=C.wire.lg;wA=[['Shopee',AFF.wire6s,'shopee']];}
+  else{wL='2/1-0 AWG Solar Wire Set';wP=C.wire.xl;wA=[['Shopee',AFF.wire6s,'shopee']];}
+  let rL,rP,rA=[['Shopee',AFF.brks,'shopee'],['Lazada',AFF.brkl,'lazada']];
+  if(sKw<1){rL='20A DC Breaker';rP=C.brk.a20;}else if(sKw<1.5){rL='30A DC Breaker';rP=C.brk.a30;}
+  else if(sKw<2){rL='40A DC Breaker';rP=C.brk.a40;}else if(sKw<3){rL='60A DC Breaker';rP=C.brk.a60;}
+  else if(sKw<5){rL='80A DC Breaker';rP=C.brk.a80;}else if(sKw<8){rL='100A DC Breaker';rP=C.brk.a100;}
+  else if(sKw<10){rL='125A DC Breaker';rP=C.brk.a125;}else{rL='200A DC Breaker';rP=C.brk.a200;}
+  const sub=pc+sP+iP+bT+wP+rP, misc=Math.round(sub*0.095), tot=sub+misc;
+  const pAff=pw<=200?[['Shopee',AFF.p200s,'shopee'],['Lazada',AFF.p200l,'lazada']]:
+    pw<=400?[['Shopee',AFF.p400s,'shopee'],['Lazada',AFF.p400l,'lazada']]:
+    [['Shopee',AFF.p550s,'shopee'],['Lazada',AFF.p550l,'lazada']];
+  return{moKwh:Math.round(moK),dKwh:dK.toFixed(2),sKw:sKw.toFixed(2),v,pw,cnt,pw_tot:cnt*pw,pc,pAff,sL,sP,sA,iL,iP,iA,bF,bT,bCnt,bA,wL,wP,wA,rL,rP,rA,misc,tot};
+}
+
+function runCalc(){
+  const bill=parseFloat(document.getElementById('bill-input').value);
+  const rate=parseFloat(document.getElementById('rate-select').value);
+  if(!bill||bill<100){alert('Enter a valid monthly bill (min ₱100).');return;}
+  _bill=bill;_rate=rate;
+  const ls=document.getElementById('ls');ls.classList.add('show');
+  setTimeout(()=>{ls.classList.remove('show');buildResult(bill,rate);goPage('result');window.scrollTo({top:0,behavior:'smooth'});},800);
+}
+
+let _ddN=0;
+function dd(icon,bg,name,spec,price,badge,prods){
+  const id='dd'+(_ddN++);
+  const rows=prods.map(pr=>{
+    const btns=pr.aff.map(([l,h,c])=>`<a href="${h}" target="_blank" class="abtn ${c}">🛒${l}</a>`).join('');
+    return`<div class="prod-opt"><div class="prod-info"><div class="prod-title">${pr.t}</div><div class="prod-sub">${pr.s}</div></div><div class="prod-right"><div class="prod-price">${pr.p}</div><div class="aff-btns">${btns}</div></div></div>`;
+  }).join('');
+  return`<div class="comp-section">
+    <div class="comp-toggle" onclick="toggleDD('${id}')">
+      <div class="comp-tl"><div class="comp-thumb" style="background:${bg}">${icon}</div>
+        <div><div class="comp-name">${name}</div><div class="comp-spec">${spec} <span class="cbadge">${badge}</span></div></div></div>
+      <div class="comp-tr"><span class="comp-price">${price}</span><span class="carrow" id="ca${id}">▼</span></div>
+    </div>
+    <div class="cdrop" id="${id}">${rows}</div>
+  </div>`;
+}
+function toggleDD(id){document.getElementById(id).classList.toggle('open');document.getElementById('ca'+id).classList.toggle('open');}
+
+function buildResult(bill,rate){
+  const s=getSpec(bill,rate);
+  document.getElementById('res-title').textContent=s.sKw+'kW '+s.v+'V Solar System';
+  document.getElementById('res-sub').textContent='Based on ₱'+bill.toLocaleString()+'/mo at ₱'+rate+'/kWh';
+  document.getElementById('r-kwh').textContent=s.moKwh;
+  document.getElementById('r-kw').textContent=s.sKw;
+  document.getElementById('r-cnt').textContent=s.cnt;
+  document.getElementById('r-v').textContent=s.v;
+  // cost
+  const rows=[['Solar Panel ('+s.cnt+'×'+s.pw+'W)',s.pc],['Charge Controller',s.sP],['Battery',s.bT],['Inverter',s.iP],['Wire',s.wP],['Breaker',s.rP],['Miscellaneous',s.misc]];
+  let t=rows.map(r=>`<div class="rrow"><span class="rlabel">${r[0]}</span><span class="rval">${p(r[1])}</span></div>`).join('');
+  t+=`<div class="rrow total"><span class="rlabel">Total Estimated Cost</span><span class="rval">${p(s.tot)}</span></div>`;
+  document.getElementById('cost-tbl').innerHTML=t;
+  // roi
+  const ms=bill*SAVE_R,pb=Math.ceil(s.tot/ms),y10=ms*120-s.tot;
+  document.getElementById('roi-bill').textContent=p(bill);
+  document.getElementById('roi-save').textContent='~'+p(ms)+'/mo';
+  document.getElementById('roi-cost').textContent=p(s.tot);
+  document.getElementById('roi-pb').textContent='~'+pb+' months';
+  document.getElementById('roi-10').textContent=y10>0?'~'+p(y10):'TBD';
+  // panel visual
+  document.getElementById('pv-watt').innerHTML=s.pw+' <small>W per panel</small>';
+  let pg='';for(let i=0;i<s.cnt;i++)pg+=`<div class="pcell"></div>`;
+  document.getElementById('pv-grid').innerHTML=pg;
+  document.getElementById('pv-note').textContent=s.cnt+' × '+s.pw+'W Mono-PERC Solar Panel'+(s.cnt>1?'s':'');
+  // dropdowns
+  document.getElementById('panel-rec').innerHTML=dd('☀️','#fef9c3',s.cnt+'× '+s.pw+'W Panel','Total: '+s.pw_tot+'W | '+s.v+'V',p(s.pc),'Recommended',[
+    {t:s.cnt+'× '+s.pw+'W Mono-PERC Panel',s:'High efficiency | Weatherproof | '+s.v+'V system',p:p(s.pc),aff:s.pAff},
+    {t:s.pw+'W Bifacial (Upgrade)',s:'Front+rear gen | +12% output | Premium option',p:'Ask supplier',aff:[['Shopee','#','shopee']]},
+  ]);
+  document.getElementById('inv-rec').innerHTML=
+    dd('⚡','#ffedd5',s.iL,s.v+'V | Sine wave output',p(s.iP),'Recommended',[
+      {t:s.iL,s:s.v+'V | '+s.sKw+'kW system',p:p(s.iP),aff:s.iA},
+      {t:s.iL.replace('Pure Sine','Hybrid')+' w/ MPPT',s:'Built-in MPPT | Best value combo',p:'Varies',aff:[['Shopee','#','shopee']]},
+    ])+
+    dd('🔆','#fef3c7',s.sL,'Handles '+s.pw_tot+'W panels | '+s.v+'V bank',p(s.sP),s.sL.includes('MPPT')?'Best Efficiency':'Budget Pick',[
+      {t:s.sL,s:s.pw_tot+'W input | '+s.v+'V | '+s.sL.split(' ')[0]+' charge tracking',p:p(s.sP),aff:s.sA},
+    ]);
+  document.getElementById('bat-rec').innerHTML=dd('🔋','#f3e8ff',s.bF,s.v+'V | AGM | '+s.dKwh+'kWh/day',p(s.bT),'Recommended',[
+    {t:s.bF,s:'AGM Deep Cycle | Maintenance-free | '+s.v+'V | 50% DoD',p:p(s.bT),aff:s.bA},
+    {t:s.bF.replace('AGM','LiFePO4'),s:'Lithium | 80% DoD | 10yr lifespan | Lighter',p:'Ask supplier',aff:[['Shopee',AFF.lifepo4s,'shopee'],['Lazada',AFF.lifepo4l,'lazada']]},
+  ]);
+  document.getElementById('wire-rec').innerHTML=
+    dd('🔌','#dcfce7',s.wL,'UV-resistant | Solar cable',p(s.wP),'Required',[
+      {t:s.wL,s:'Tinned copper | Black+red | MC4 compatible',p:p(s.wP),aff:s.wA},
+    ])+
+    dd('🛡️','#fee2e2',s.rL,'DC-rated overcurrent protection',p(s.rP),'Required',[
+      {t:s.rL,s:'DC-rated | Panel-to-controller line | Code required',p:p(s.rP),aff:s.rA},
+    ]);
+}
+
+// ── PANEL REQUIRED CALC ───────────────────────
+let pcVolt=12,pcSun=4.5;
+function calcPC(){
+  const ah=parseFloat(document.getElementById('pc-ah').value);
+  document.getElementById('pc-v-disp').textContent=pcVolt+'V';
+  document.getElementById('pc-sun-disp').textContent=pcSun+' hrs';
+  if(!ah||ah<1){document.getElementById('pc-watt').textContent='—';document.getElementById('pc-wh').textContent='—';document.getElementById('pc-sugg').style.display='none';return;}
+  const Wh=ah*pcVolt, W=Math.ceil(Wh/pcSun/EFF);
+  document.getElementById('pc-watt').textContent=W;
+  document.getElementById('pc-wh').textContent=Wh+' Wh';
+  const sizes=[100,150,200,300,400,550,600];
+  const best=sizes.find(s=>s>=W)||600;
+  const opts=[{w:best,cnt:Math.ceil(W/best),badge:'Best Match'}];
+  if(best>200)opts.push({w:sizes[Math.max(0,sizes.indexOf(best)-1)],cnt:Math.ceil(W/sizes[Math.max(0,sizes.indexOf(best)-1)]),badge:'Budget Option'});
+  const affM={200:AFF.p200s,400:AFF.p400s,550:AFF.p550s,600:AFF.p550s};
+  const html=opts.map(o=>{
+    const btns=`<a href="${affM[o.w]||'#'}" target="_blank" class="abtn shopee">🛒Shopee</a> <a href="#" target="_blank" class="abtn lazada">🛒Lazada</a>`;
+    return`<div class="prod-opt"><div class="prod-info"><div class="prod-title">${o.cnt}× ${o.w}W Mono Panel <span class="cbadge">${o.badge}</span></div><div class="prod-sub">Total: ${o.w*o.cnt}W | For ${ah}Ah ${pcVolt}V | ${pcSun}h/day</div></div><div class="prod-right"><div class="prod-price">~${p(o.w*o.cnt*C.ppw)}</div><div class="aff-btns">${btns}</div></div></div>`;
+  }).join('');
+  document.getElementById('pc-sugg-list').innerHTML=html;
+  document.getElementById('pc-sugg').style.display='block';
+}
+
+// ── BATTERY REQUIRED CALC ─────────────────────
+let bcVolt=12,bcDays=1,bcDoD=0.5,bcChem='AGM';
+function calcBC(){
+  let wh=parseFloat(document.getElementById('bc-wh').value);
+  if(!wh){
+    const w=parseFloat(document.getElementById('bc-watts').value)||0;
+    const h=parseFloat(document.getElementById('bc-hours').value)||0;
+    wh=w*h;
+  }
+  document.getElementById('bc-wh-disp').textContent=wh?Math.round(wh)+' Wh':'—';
+  document.getElementById('bc-dod-disp').textContent=Math.round(bcDoD*100)+'%';
+  document.getElementById('bc-days-disp').textContent=bcDays+(bcDays===1?' day':' days');
+  if(!wh||wh<1){document.getElementById('bc-ah').textContent='—';document.getElementById('bc-rec-card').style.display='none';document.getElementById('bc-notes-card').style.display='none';return;}
+  const totalWh=wh*bcDays;
+  const ah=Math.ceil(totalWh/(bcVolt*bcDoD*EFF));
+  document.getElementById('bc-ah').textContent=ah;
+
+  // find best battery combo
+  const combos=[];
+  const sizes=[bcVolt===12?[100,4800,'b100_12']:null,bcVolt===12?[200,8500,'b200_12']:null,
+    bcVolt===24?[100,9600,'b100_24']:null,bcVolt===24?[200,17000,'b200_24']:null,
+    bcVolt===48?[100,19200,'b100_48']:null,bcVolt===48?[200,34000,'b200_48']:null].filter(Boolean);
+  sizes.forEach(([sz,pr,key])=>{
+    const cnt=Math.ceil(ah/sz);
+    combos.push({label:cnt+'× '+sz+'Ah '+bcVolt+'V '+bcChem,totalAh:cnt*sz,cnt,sz,cost:p(pr*cnt),aff:key});
+  });
+
+  const bmsAff={12:AFF.bms12s,24:AFF.bms24s,48:AFF.bms48s};
+  let html='';
+  combos.forEach(c=>{
+    const btns=`<a href="${AFF.lifepo4s}" target="_blank" class="abtn shopee">🛒Shopee</a><a href="${AFF.lifepo4l}" target="_blank" class="abtn lazada">🛒Lazada</a>`;
+    html+=`<div class="prod-opt"><div class="prod-info"><div class="prod-title">${c.label} <span class="cbadge">${c.cnt===1?'Exact Fit':'Multiple Banks'}</span></div><div class="prod-sub">Usable: ${Math.round(c.totalAh*bcVolt*bcDoD)}Wh | ${bcVolt}V | DoD ${Math.round(bcDoD*100)}% | ${bcDays>1?bcDays+'d autonomy':'1d autonomy'}</div></div><div class="prod-right"><div class="prod-price">${c.cost}</div><div class="aff-btns">${btns}</div></div></div>`;
+  });
+  document.getElementById('bc-rec-list').innerHTML=html;
+  document.getElementById('bc-rec-card').style.display='block';
+
+  // notes
+  const notes=`<div class="rrow"><span class="rlabel">Required Capacity</span><span class="rval highlight">${ah} Ah @ ${bcVolt}V</span></div>
+  <div class="rrow"><span class="rlabel">Total Daily Wh</span><span class="rval">${Math.round(wh)} Wh</span></div>
+  <div class="rrow"><span class="rlabel">Total Wh with autonomy</span><span class="rval">${Math.round(totalWh)} Wh</span></div>
+  <div class="rrow highlight"><span class="rlabel">Battery Type</span><span class="rval">${bcChem}</span></div>
+  <div class="rrow"><span class="rlabel">Usable Energy (at DoD)</span><span class="rval">${Math.round(ah*bcVolt*bcDoD)} Wh</span></div>
+  <div class="rrow"><span class="rlabel">Min Charge Current (0.1C)</span><span class="rval">${(ah*0.1).toFixed(1)} A</span></div>
+  <div class="rrow"><span class="rlabel">Recommended Charge Current</span><span class="rval">${(ah*0.2).toFixed(1)} A (0.2C)</span></div>`;
+  document.getElementById('bc-notes').innerHTML=notes;
+  document.getElementById('bc-notes-card').style.display='block';
+}
+
+// ── SERIES / PARALLEL CALC ────────────────────
+let spCtrl='MPPT';
+function calcSP(){
+  const W=parseFloat(document.getElementById('sp-watt').value);
+  const cnt=parseInt(document.getElementById('sp-cnt').value);
+  const voc=parseFloat(document.getElementById('sp-voc').value);
+  const vmp=parseFloat(document.getElementById('sp-vmp').value);
+  const isc=parseFloat(document.getElementById('sp-isc').value);
+  const imp=parseFloat(document.getElementById('sp-imp').value);
+  const maxV=parseFloat(document.getElementById('sp-maxv').value);
+  const maxI=parseFloat(document.getElementById('sp-maxi').value);
+  if(!W||!cnt||!voc||!isc){document.getElementById('sp-results').style.display='none';document.getElementById('sp-empty').style.display='block';return;}
+  document.getElementById('sp-results').style.display='block';
+  document.getElementById('sp-empty').style.display='none';
+
+  // calculate all SxP combos that use exactly cnt panels
+  const combos=[];
+  for(let s=1;s<=cnt;s++){
+    if(cnt%s!==0)continue;
+    const par=cnt/s;
+    const totV_oc=voc*s, totV_mp=vmp*s, totI_sc=isc*par, totI_mp=imp*par, totW=W*cnt;
+    const vOk=!maxV||totV_oc<=maxV;
+    const iOk=!maxI||totI_sc<=maxI;
+    const ok=vOk&&iOk;
+    combos.push({s,par,totV_oc,totV_mp,totI_sc,totI_mp,totW,ok,vOk,iOk});
+  }
+
+  // best: all-series (high V, MPPT preferred) and all-parallel (high I, PWM ok)
+  const allSeries=combos.find(c=>c.par===1)||combos[combos.length-1];
+  const allParallel=combos.find(c=>c.s===1)||combos[0];
+  const best=combos.filter(c=>c.ok);
+
+  // compare card
+  const serColor=allSeries.ok?'var(--green-dark)':'var(--red)';
+  const parColor=allParallel.ok?'var(--green-dark)':'var(--red)';
+  document.getElementById('sp-compare').innerHTML=`
+    <div class="sp-card ${allSeries.ok?'recommended':''}">
+      <h4>All Series (${cnt}S1P)</h4>
+      ${allSeries.ok?'<span class="sp-badge good">✓ Within limits</span>':'<span class="sp-badge warn">⚠ Exceeds limit</span>'}
+      <div class="sp-row"><span>Voc Total</span><span style="color:${serColor}">${allSeries.totV_oc.toFixed(1)}V</span></div>
+      <div class="sp-row"><span>Vmp Total</span><span>${allSeries.totV_mp.toFixed(1)}V</span></div>
+      <div class="sp-row"><span>Isc</span><span>${allSeries.totI_sc.toFixed(1)}A</span></div>
+      <div class="sp-row"><span>Imp</span><span>${allSeries.totI_mp.toFixed(1)}A</span></div>
+      <div class="sp-row"><span>Total Watt</span><span>${allSeries.totW}W</span></div>
+      <div style="font-size:0.7rem;color:var(--muted);margin-top:6px;">Best for MPPT. Higher voltage = less cable loss.</div>
+    </div>
+    <div class="sp-card ${allParallel.ok?'recommended':''}">
+      <h4>All Parallel (1S${cnt}P)</h4>
+      ${allParallel.ok?'<span class="sp-badge good">✓ Within limits</span>':'<span class="sp-badge warn">⚠ Exceeds limit</span>'}
+      <div class="sp-row"><span>Voc Total</span><span>${allParallel.totV_oc.toFixed(1)}V</span></div>
+      <div class="sp-row"><span>Vmp Total</span><span>${allParallel.totV_mp.toFixed(1)}V</span></div>
+      <div class="sp-row"><span>Isc</span><span style="color:${parColor}">${allParallel.totI_sc.toFixed(1)}A</span></div>
+      <div class="sp-row"><span>Imp</span><span>${allParallel.totI_mp.toFixed(1)}A</span></div>
+      <div class="sp-row"><span>Total Watt</span><span>${allParallel.totW}W</span></div>
+      <div style="font-size:0.7rem;color:var(--muted);margin-top:6px;">OK for PWM. More current — needs thicker wire.</div>
+    </div>`;
+
+  // combo grid
+  let cg='';
+  combos.forEach(c=>{
+    const lbl=c.s+'S'+c.par+'P';
+    cg+=`<div class="combo-card${c.ok?' ':' '}" onclick="showCombo(${c.s},${c.par},${c.totV_oc.toFixed(1)},${c.totV_mp.toFixed(1)},${c.totI_sc.toFixed(1)},${c.totI_mp.toFixed(1)},${c.totW},${c.ok})">
+      <div class="cc-val">${lbl}</div>
+      <div class="cc-lbl">${c.ok?'✓ OK':'⚠ Limit'}</div>
+    </div>`;
+  });
+  document.getElementById('sp-combos').innerHTML=cg;
+  document.getElementById('sp-combo-detail').style.display='none';
+
+  // recommendation
+  const rec=best.length>0?best[best.length>1?Math.floor(best.length/2):0]:combos[0];
+  const recTxt=best.length===0?
+    `<div style="color:var(--red);font-weight:700;font-size:0.85rem;margin-bottom:8px;">⚠️ No combination fits within your controller limits with all ${cnt} panels.</div>
+     <p style="font-size:0.82rem;color:var(--muted);">Consider using fewer panels per string, upgrading your MPPT controller to a higher voltage/current rating, or adding a second controller.</p>`:
+    `<div style="font-family:'Sora',sans-serif;font-weight:800;font-size:0.95rem;color:var(--green-dark);margin-bottom:8px;">✅ Recommended: ${rec.s}S${rec.par}P</div>
+     <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;">${rec.s} panels in series × ${rec.par} parallel string${rec.par>1?'s':''}<br>
+     Voc: ${rec.totV_oc.toFixed(1)}V | Vmp: ${rec.totV_mp.toFixed(1)}V | Isc: ${rec.totI_sc.toFixed(1)}A | Total: ${rec.totW}W<br><br>
+     ${spCtrl==='MPPT'?'MPPT controllers work best with higher voltage strings — more series = better efficiency and lower cable losses.':'PWM controllers only work when panel voltage matches battery voltage. Use parallel if your panels are already close to battery voltage.'}</div>`;
+  document.getElementById('sp-rec').innerHTML=recTxt;
+}
+
+function showCombo(s,par,voc,vmp,isc,imp,W,ok){
+  const det=`
+    <div class="chip-row">
+      <div class="chip ${ok?'green':'red'}"><strong>${s}S${par}P Configuration</strong><span>${ok?'Within controller limits':'Exceeds controller limits'}</span></div>
+      <div class="chip blue"><strong>${voc}V</strong><span>Open Circuit Voc</span></div>
+      <div class="chip blue"><strong>${vmp}V</strong><span>Max Power Vmp</span></div>
+      <div class="chip yellow"><strong>${isc}A</strong><span>Short Circuit Isc</span></div>
+      <div class="chip yellow"><strong>${imp}A</strong><span>Max Power Imp</span></div>
+      <div class="chip green"><strong>${W}W</strong><span>Total Wattage</span></div>
+    </div>`;
+  document.getElementById('sp-combo-rows').innerHTML=det;
+  document.getElementById('sp-combo-detail').style.display='block';
+}
+
+// ── DIY BATTERY PACK ──────────────────────────
+let diyChem='lifepo4', diyVolt=12;
+const CHEM_DEFAULTS={
+  lifepo4:{cv:3.2,cmax:3.65,cmin:2.5,label:'LiFePO4'},
+  lion:{cv:3.6,cmax:4.2,cmin:2.8,label:'Li-ion'},
+  nimh:{cv:1.2,cmax:1.45,cmin:1.0,label:'NiMH'},
+};
+function updateCellDefaults(){
+  if(diyChem==='custom')return;
+  const d=CHEM_DEFAULTS[diyChem];
+  document.getElementById('diy-cv').value=d.cv;
+  document.getElementById('diy-cmax').value=d.cmax;
+  document.getElementById('diy-cmin').value=d.cmin;
+}
+
+function calcDIY(){
+  const cv=parseFloat(document.getElementById('diy-cv').value);
+  const cah=parseFloat(document.getElementById('diy-cah').value);
+  const cmax=parseFloat(document.getElementById('diy-cmax').value);
+  const cmin=parseFloat(document.getElementById('diy-cmin').value);
+  const cmaxA=parseFloat(document.getElementById('diy-cmax-a').value)||cah;
+  const tah=parseFloat(document.getElementById('diy-tah').value);
+  const loadA=parseFloat(document.getElementById('diy-load-a').value)||0;
+  const fmt=document.getElementById('diy-format').value;
+  if(!cv||!cah||!tah){document.getElementById('diy-results').style.display='none';return;}
+  document.getElementById('diy-results').style.display='block';
+
+  const S=Math.ceil(diyVolt/cv);
+  const P=Math.ceil(tah/cah);
+  const totalCells=S*P;
+  const packV_nom=cv*S, packV_max=cmax*S, packV_min=cmin*S;
+  const packAh=cah*P;
+  const packWh=packV_nom*packAh;
+  const maxDischA=cmaxA*P;
+
+  // BMS sizing
+  const bmsA=Math.ceil(Math.max(loadA*1.25, packAh*0.5)/10)*10; // round up to nearest 10A
+  const bmsVLabel=S+'S '+CHEM_DEFAULTS[diyChem]?.label||'';
+  const bmsProtects=['Over-voltage per cell ('+cmax+'V)','Under-voltage per cell ('+cmin+'V)','Overcurrent ('+bmsA+'A)','Short circuit','Over-temperature'];
+
+  // Active balancer sizing
+  const abCurrent=cah>=200?5:cah>=100?2:1;
+  const abLabel=abCurrent+'A Active Balancer ('+S+'S)';
+
+  // Config card
+  const configHtml=`
+    <div class="rrow"><span class="rlabel">Cell Chemistry</span><span class="rval">${CHEM_DEFAULTS[diyChem]?.label||'Custom'}</span></div>
+    <div class="rrow"><span class="rlabel">Cell Format</span><span class="rval">${fmt.charAt(0).toUpperCase()+fmt.slice(1)}</span></div>
+    <div class="rrow highlight"><span class="rlabel">Series Count (S)</span><span class="rval">${S}S — for ${diyVolt}V nominal</span></div>
+    <div class="rrow highlight"><span class="rlabel">Parallel Count (P)</span><span class="rval">${P}P — for ${packAh}Ah</span></div>
+    <div class="rrow total"><span class="rlabel">Total Cells Needed</span><span class="rval">${totalCells} cells (${S}×${P})</span></div>
+    <div class="rrow"><span class="rlabel">Pack Nominal Voltage</span><span class="rval">${packV_nom.toFixed(2)}V</span></div>
+    <div class="rrow"><span class="rlabel">Pack Max Voltage</span><span class="rval">${packV_max.toFixed(2)}V</span></div>
+    <div class="rrow"><span class="rlabel">Pack Min Voltage (cutoff)</span><span class="rval">${packV_min.toFixed(2)}V</span></div>
+    <div class="rrow"><span class="rlabel">Pack Capacity</span><span class="rval">${packAh}Ah / ${packWh.toFixed(0)}Wh</span></div>
+    <div class="rrow"><span class="rlabel">Max Discharge Current</span><span class="rval">${maxDischA}A (cell limited)</span></div>`;
+  document.getElementById('diy-config').innerHTML=configHtml;
+
+  // Wiring SVG
+  drawWiringSVG(S, P, fmt);
+
+  // Legend
+  document.getElementById('diy-wire-legend').innerHTML=
+    `<strong>Legend:</strong> Each rectangle = 1 cell. Cells in same column are connected in <strong>parallel</strong> (same voltage, add Ah). Each row is a <strong>series group</strong> (voltages add up). 
+    Red wire = positive (+), Black wire = negative (−). Connect cells in parallel first within each group, then connect groups in series to reach target voltage.
+    <br><br>⚡ <strong>Connection order:</strong> (1) Parallel within groups → (2) Series between groups → (3) Install BMS → (4) Install active balancer across all cells`;
+
+  // BMS card
+  const bmsHtml=`
+    <div class="rrow highlight"><span class="rlabel">BMS Spec Needed</span><span class="rval">${S}S ${CHEM_DEFAULTS[diyChem]?.label||''} BMS</span></div>
+    <div class="rrow"><span class="rlabel">Minimum Current Rating</span><span class="rval">${bmsA}A continuous</span></div>
+    <div class="rrow"><span class="rlabel">Balancing Type</span><span class="rval">Passive balancing built-in</span></div>
+    <div class="rrow"><span class="rlabel">Cell Count Supported</span><span class="rval">${S}S (${S} cells in series)</span></div>
+    <div class="rrow"><span class="rlabel">Cell Voltage Range</span><span class="rval">${cmin}V–${cmax}V per cell</span></div>
+    <div class="rrow total"><span class="rlabel">Estimated Cost</span><span class="rval">₱800–₱3,500 depending on current rating</span></div>
+    <div style="padding:12px 18px;">
+      <div class="aff-btns"><a href="${AFF.bmsVLabel||'#'}" target="_blank" class="abtn shopee">🛒 BMS on Shopee</a><a href="${AFF.bms_l}" target="_blank" class="abtn lazada">🛒 BMS on Lazada</a></div>
+    </div>
+    <div style="padding:0 18px 14px;">
+      <div class="flabel" style="margin-bottom:8px;">BMS Protects Against:</div>
+      ${bmsProtects.map(b=>`<div style="font-size:0.78rem;color:var(--muted);padding:3px 0;">✓ ${b}</div>`).join('')}
+    </div>
+    <div style="padding:0 18px 14px;background:#fff8ee;border-top:1px solid #ffe0b0;">
+      <div style="font-size:0.76rem;color:#8a6000;padding:12px 0;line-height:1.6;">
+        💡 <strong>BMS Wiring:</strong> Connect B− (battery negative) to pack negative. Connect C− (charge/load negative) to inverter/charger negative. 
+        Connect B+ to pack positive. Each balance wire goes to each cell junction in series order. <strong>Never bypass the BMS!</strong>
+      </div>
+    </div>`;
+  document.getElementById('diy-bms').innerHTML=bmsHtml;
+
+  // Active Balancer card
+  const abHtml=`
+    <div class="rrow highlight"><span class="rlabel">Recommended Active Balancer</span><span class="rval">${abLabel}</span></div>
+    <div class="rrow"><span class="rlabel">Balancing Current</span><span class="rval">${abCurrent}A per cell</span></div>
+    <div class="rrow"><span class="rlabel">Cell Count</span><span class="rval">${S}S (matches series count)</span></div>
+    <div class="rrow"><span class="rlabel">Working Voltage</span><span class="rval">${packV_min.toFixed(1)}V – ${packV_max.toFixed(1)}V pack</span></div>
+    <div class="rrow"><span class="rlabel">Why Active vs Passive?</span><span class="rval">Transfers energy, doesn't waste it</span></div>
+    <div class="rrow total"><span class="rlabel">Estimated Cost</span><span class="rval">₱400–₱1,800</span></div>
+    <div style="padding:12px 18px;">
+      <div class="aff-btns"><a href="${AFF.abs}" target="_blank" class="abtn shopee">🛒 Active Balancer – Shopee</a><a href="${AFF.abl}" target="_blank" class="abtn lazada">🛒 Lazada</a></div>
+    </div>
+    <div style="padding:0 18px 14px;background:#fffbeb;border-top:1px solid #fde68a;">
+      <div style="font-size:0.76rem;color:#92400e;padding:12px 0;line-height:1.6;">
+        ⚖️ <strong>Active Balancer Wiring:</strong> Connect the balance wires to each cell junction in the same order as the BMS balance wires. 
+        The balancer redistributes charge from higher-voltage cells to lower-voltage cells actively — keep it running whenever the pack is in use.
+        Mount it on a flat surface with airflow. No enable/disable switch needed — it auto-activates when voltage difference exceeds ~20mV.
+      </div>
+    </div>`;
+  document.getElementById('diy-ab').innerHTML=abHtml;
+
+  // Installation steps
+  const chemName=CHEM_DEFAULTS[diyChem]?.label||'the';
+  const steps=[
+    {h:'Prepare your workspace',b:'Use a dry, well-ventilated area. Have a fire extinguisher nearby (Class B/C). Wear insulating gloves and safety glasses. Never work with metal tools on live cells.',tip:'Tape the ends of tools to prevent accidental shorts.'},
+    {h:'Inspect and test all cells',b:`Measure each cell's voltage with a multimeter. All cells should be within 50mV of each other before assembly. For ${chemName} cells, ideal starting voltage is ~${(cmax*0.5+cv*0.5).toFixed(2)}V (50% SOC).`,tip:'Group cells by voltage. Never mix cells with more than 100mV difference in a parallel group.'},
+    {h:`Build ${P} parallel group${P>1?'s':''} (${cah}Ah → ${packAh}Ah)`,'b':`Connect ${P} cell${P>1?'s':''} in parallel: positive terminals all connected together, negative terminals all connected together. This gives you ${P} groups each at ${cv}V and ${packAh}Ah.`,tip:'Use appropriate busbar or thick copper wire. For prismatic cells, use nickel strip or copper busbar rated for your current.'},
+    {h:`Connect ${S} groups in series (${cv}V → ${packV_nom.toFixed(1)}V)`,b:`Connect your parallel groups end-to-end: the positive of group 1 to the negative of group 2, positive of group 2 to negative of group 3, and so on for all ${S} groups.`,tip:'Label each group 1 through '+S+' before connecting. Double-check polarity at every junction with your multimeter.'},
+    {h:'Install the BMS',b:`Connect the BMS balance wires to each cell junction in order (B1 to junction between group 1 and 2, B2 to junction between group 2 and 3, etc). Connect B− to pack negative and B+ to pack positive. The common port (C−) connects to your load/charger negative.`,tip:'Use the BMS wiring diagram that came with your unit. Never connect B+ and C+ to the same terminal if your BMS has separate charge/discharge ports.'},
+    {h:'Install the Active Balancer',b:`Connect the active balancer balance wires to each cell junction in the same order as the BMS balance wires. The balancer will auto-start when it detects voltage imbalance. Connect its power input to the pack terminals.`,tip:'Mount the balancer with some airflow around it. It will get warm during balancing — this is normal.'},
+    {h:'First charge and capacity test',b:`Charge the pack slowly at 0.1C (${(packAh*0.1).toFixed(1)}A) for the first cycle. Monitor each cell voltage with a cell-level voltmeter or the BMS app. After full charge, do a controlled discharge to measure actual capacity.`,tip:'The first 3-5 cycles may show lower capacity — this is normal. Capacity increases as cells are broken in.'},
+    {h:'Mount, insulate, and label',b:'Wrap the pack in fishpaper or Kapton tape. Ensure all exposed connections are insulated. Label the positive (+) and negative (−) terminals clearly. Add a fuse or circuit breaker at the pack output rated at '+bmsA+'A.',tip:'Store the finished pack in a fireproof enclosure if possible. Keep it away from flammable materials.'},
+  ];
+  document.getElementById('diy-steps').innerHTML=steps.map((s,i)=>`
+    <div class="step-item">
+      <div class="step-num">${i+1}</div>
+      <div class="step-body"><h4>${s.h}</h4><p>${s.b}</p>${s.tip?`<div class="tip">💡 Tip: ${s.tip}</div>`:''}</div>
+    </div>`).join('');
+}
+
+function drawWiringSVG(S, P, fmt){
+  const svg=document.getElementById('diy-svg');
+  const W=520, cw=fmt==='prismatic'?52:36, ch=fmt==='prismatic'?28:22;
+  const gapX=8, gapY=10, padX=30, padT=28;
+  const cols=Math.min(S,12), rows=P;
+  const totalW=cols*(cw+gapX)-gapX+padX*2;
+  const totalH=rows*(ch+gapY)-gapY+padT+28;
+  svg.setAttribute('width',Math.max(totalW,280));
+  svg.setAttribute('height',totalH);
+  svg.setAttribute('viewBox',`0 0 ${Math.max(totalW,280)} ${totalH}`);
+
+  let html='';
+  // background
+  html+=`<rect width="100%" height="100%" fill="#0e1520" rx="10"/>`;
+  // label
+  html+=`<text x="${Math.max(totalW,280)/2}" y="18" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="11" fill="#c8f135">${S}S${P}P — ${S*P} Cells Total</text>`;
+
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<Math.min(S,cols);c++){
+      const x=padX+c*(cw+gapX), y=padT+r*(ch+gapY);
+      const isFirst=c===0, isLast=c===cols-1;
+      html+=`<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="4" fill="#1a2a4a" stroke="#3a5a9a" stroke-width="1.5"/>`;
+      // cell number
+      html+=`<text x="${x+cw/2}" y="${y+ch/2+4}" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="9" fill="#7ab8f5">G${r+1}C${c+1}</text>`;
+      // series connectors (horizontal)
+      if(c<cols-1){
+        const nx=x+cw, ny=y+ch/2;
+        html+=`<line x1="${nx}" y1="${ny}" x2="${nx+gapX}" y2="${ny}" stroke="#f97316" stroke-width="2"/>`;
+      }
+      // parallel connectors (vertical) — show on first and last column
+      if(r<rows-1&&(isFirst||isLast)){
+        const px=isFirst?x+cw/2:x+cw/2, py=y+ch;
+        html+=`<line x1="${px}" y1="${py}" x2="${px}" y2="${py+gapY}" stroke="${isFirst?'#e63946':'#00c853'}" stroke-width="1.5" stroke-dasharray="3,2"/>`;
+      }
+    }
+  }
+  // + terminal
+  const lastX=padX+(Math.min(S,cols)-1)*(cw+gapX)+cw;
+  const midY=padT+Math.floor(rows/2)*(ch+gapY)+ch/2;
+  html+=`<line x1="${lastX}" y1="${midY}" x2="${lastX+16}" y2="${midY}" stroke="#00c853" stroke-width="2.5"/>`;
+  html+=`<text x="${lastX+20}" y="${midY+4}" font-family="Sora,sans-serif" font-weight="900" font-size="11" fill="#00c853">+</text>`;
+  // - terminal
+  html+=`<line x1="${padX}" y1="${midY}" x2="${padX-16}" y2="${midY}" stroke="#e63946" stroke-width="2.5"/>`;
+  html+=`<text x="${padX-22}" y="${midY+4}" font-family="Sora,sans-serif" font-weight="900" font-size="11" fill="#e63946">−</text>`;
+  // legend dots
+  const ly=totalH-10;
+  html+=`<circle cx="12" cy="${ly}" r="4" fill="#f97316"/><text x="18" y="${ly+4}" font-size="9" fill="#aaa" font-family="Inter,sans-serif">Series</text>`;
+  html+=`<circle cx="70" cy="${ly}" r="4" fill="#e63946"/><text x="76" y="${ly+4}" font-size="9" fill="#aaa" font-family="Inter,sans-serif">Parallel (−)</text>`;
+  html+=`<circle cx="148" cy="${ly}" r="4" fill="#00c853"/><text x="154" y="${ly+4}" font-size="9" fill="#aaa" font-family="Inter,sans-serif">Parallel (+)</text>`;
+
+  svg.innerHTML=html;
+}
+
+// ── NAVIGATION ────────────────────────────────
+function toggleMenu(){
+  const menu=document.getElementById('nav-menu');
+  const overlay=document.getElementById('nav-overlay');
+  const btn=document.getElementById('ham-btn');
+  const isOpen=menu.classList.contains('open');
+  menu.classList.toggle('open',!isOpen);
+  overlay.classList.toggle('open',!isOpen);
+  btn.classList.toggle('open',!isOpen);
+  document.body.style.overflow=isOpen?'':'hidden';
+}
+function closeMenu(){
+  document.getElementById('nav-menu').classList.remove('open');
+  document.getElementById('nav-overlay').classList.remove('open');
+  document.getElementById('ham-btn').classList.remove('open');
+  document.body.style.overflow='';
+}
+function goHome(){goPage('home');}
+function goPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  // highlight active menu item
+  document.querySelectorAll('.nmitem').forEach(b=>b.classList.remove('active'));
+  const map={home:'ntb-home',result:'ntb-home','panel-calc':'ntb-panel','battery-calc':'ntb-battery','combo-calc':'ntb-combo','diy-calc':'ntb-diy','breaker-calc':'ntb-breaker','wire-calc':'ntb-wire','duration-calc':'ntb-duration','useful-tools':'ntb-tools','affiliate':'ntb-aff'};
+  if(map[id]){const el=document.getElementById(map[id]);if(el)el.classList.add('active');}
+  closeMenu();
+  if(id==='affiliate') initAffiliate();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function copyLink(){navigator.clipboard.writeText(`${location.origin}${location.pathname}?bill=${_bill}&rate=${_rate}`).then(()=>alert('Link copied! ☀️'));}
+
+// ── URL PARAMS ────────────────────────────────
+window.addEventListener('DOMContentLoaded', async () => {
+  updateCellDefaults();
+  renderDurAppliances();
+  await loadAffLinksFromDB();
+  const q = new URLSearchParams(location.search);
+  if(q.get('bill')){document.getElementById('bill-input').value=q.get('bill');if(q.get('rate'))document.getElementById('rate-select').value=q.get('rate');runCalc();}
+  const tm={panel:'panel-calc',battery:'battery-calc',combo:'combo-calc',diy:'diy-calc',breaker:'breaker-calc',wire:'wire-calc',duration:'duration-calc',tools:'useful-tools',affiliate:'affiliate'};
+  if(q.get('tool') && tm[q.get('tool')]) goPage(tm[q.get('tool')]);
+});
+
+
+
+// ════════════════════════════════════════════════
+//  BREAKER SIZING
+// ════════════════════════════════════════════════
+const BRK_STANDARD = [6,10,15,16,20,25,30,32,40,50,63,80,100,125,150,200,250,300,400];
+const BRK_PRICES = {6:400,10:500,15:600,16:600,20:700,25:800,30:900,32:900,40:1100,50:1400,63:1800,80:2400,100:3000,125:3800,150:4800,200:6000,250:8000,300:10000,400:14000};
+
+function brkGetVolt(){const s=document.querySelector('#brk-volt-grp .sel');return s?parseInt(s.textContent):12;}
+function brkGetSF(){const s=document.querySelector('#brk-sf-grp .sel');return s?parseFloat(s.textContent.trim()):1.25;}
+function brkGetType(){const s=document.querySelector('#brk-type-grp .sel');return s?s.textContent.trim():'DC';}
+
+function brkCalc(){
+  const watts=parseFloat(document.getElementById('brk-watts').value)||0;
+  const ampsIn=parseFloat(document.getElementById('brk-amps').value)||0;
+  const volt=brkGetVolt(); const sf=brkGetSF(); const type=brkGetType();
+  const app=document.getElementById('brk-app').value;
+  document.getElementById('brk-type-disp').textContent=type;
+
+  let loadA = ampsIn > 0 ? ampsIn : (watts>0 ? watts/volt : 0);
+  if(!loadA){document.getElementById('brk-result').textContent='—';document.getElementById('brk-detail-card').style.display='none';document.getElementById('brk-warn-card').style.display='none';return;}
+
+  const designA = loadA * sf;
+  const brkSize = BRK_STANDARD.find(b=>b>=designA)||BRK_STANDARD[BRK_STANDARD.length-1];
+  const nextUp  = BRK_STANDARD.find(b=>b>brkSize)||brkSize;
+
+  document.getElementById('brk-result').textContent = brkSize+'A';
+  document.getElementById('brk-load-a').textContent = loadA.toFixed(1)+'A';
+  document.getElementById('brk-design-a').textContent = designA.toFixed(1)+'A';
+
+  const appLabels={
+    'panel-ctrl':'Solar Panel → Charge Controller',
+    'ctrl-bat':'Charge Controller → Battery',
+    'bat-inv':'Battery → Inverter',
+    'inv-load':'Inverter → Load (AC out)',
+    'bat-load':'Battery → DC Load',
+    'custom':'Custom Application',
+  };
+
+  document.getElementById('brk-detail').innerHTML = `
+    <div class="rrow highlight"><span class="rlabel">Recommended Breaker</span><span class="rval">${brkSize}A ${type}-rated</span></div>
+    <div class="rrow"><span class="rlabel">Application</span><span class="rval">${appLabels[app]||app}</span></div>
+    <div class="rrow"><span class="rlabel">Load Current</span><span class="rval">${loadA.toFixed(2)}A</span></div>
+    <div class="rrow"><span class="rlabel">Design Current (×${sf})</span><span class="rval">${designA.toFixed(2)}A</span></div>
+    <div class="rrow"><span class="rlabel">Standard Size Selected</span><span class="rval">${brkSize}A</span></div>
+    <div class="rrow"><span class="rlabel">Next Size Up (extra headroom)</span><span class="rval">${nextUp}A</span></div>
+    <div class="rrow total"><span class="rlabel">Est. Cost (${brkSize}A)</span><span class="rval">~₱${(BRK_PRICES[brkSize]||1000).toLocaleString()}</span></div>`;
+  document.getElementById('brk-detail-card').style.display='block';
+
+  const warns=[];
+  if(type==='DC') warns.push({h:'Use DC-rated breakers only',b:'Standard AC MCBs cannot safely interrupt DC arcs. Always use breakers explicitly rated for DC voltage at your system voltage (12V, 24V, or 48V DC).'});
+  if(app==='bat-inv') warns.push({h:'Battery-to-inverter is the most critical fuse point',b:'This wire carries the highest current in your system. Place the fuse/breaker as close to the battery terminal as possible — within 18 inches (45cm) ideally.'});
+  if(app==='panel-ctrl') warns.push({h:'Use MPPT input current for panel-to-controller sizing',b:'Size the breaker based on the total Isc (short-circuit current) of all parallel strings × 1.25 safety factor, not just the panel Watt rating.'});
+  if(designA>200) warns.push({h:'High current — consider a fused disconnect instead',b:'At currents above 200A, a Class T or MIDI fuse in a fuse holder is often more practical and economical than a circuit breaker. Ensure all lugs and busbars are rated for this current.'});
+  warns.push({h:'Always turn off the circuit before installing',b:'Even when "off", batteries and solar panels can produce dangerous voltages. Use insulated tools and wear appropriate PPE.'});
+  document.getElementById('brk-warn').innerHTML = warns.map((w,i)=>`<div class="step-item"><div class="step-num">${i+1}</div><div class="step-body"><h4>${w.h}</h4><p>${w.b}</p></div></div>`).join('');
+  document.getElementById('brk-warn-card').style.display='block';
+}
+
+// ════════════════════════════════════════════════
+//  WIRE SIZING
+// ════════════════════════════════════════════════
+// AWG table: [AWG label, mm², max amps (open air), resistance mΩ/m]
+const AWG_TABLE=[
+  ['18 AWG',0.82,10,21.4],['16 AWG',1.31,13,13.4],['14 AWG',2.08,18,8.4],
+  ['12 AWG',3.31,23,5.3],['10 AWG',5.26,32,3.3],['8 AWG',8.37,46,2.1],
+  ['6 AWG',13.3,62,1.3],['4 AWG',21.1,85,0.82],['2 AWG',33.6,115,0.51],
+  ['1 AWG',42.4,130,0.41],['1/0 AWG',53.5,150,0.32],['2/0 AWG',67.4,175,0.26],
+  ['3/0 AWG',85.0,200,0.20],['4/0 AWG',107,230,0.16],
+];
+const COPPER_RESISTIVITY=0.0172; // Ω·mm²/m
+const ALUM_RESISTIVITY=0.028;
+
+function wrGetVD(){const s=document.querySelector('#wr-vd-grp .sel');return s?parseFloat(s.textContent)/100:0.03;}
+function wrGetMat(){const s=document.querySelector('#wr-mat-grp .sel');return s?s.textContent.trim():'Copper';}
+function wrGetInst(){const s=document.querySelector('#wr-inst-grp .sel');return s?s.textContent.trim():'In Air';}
+
+function wireCalc(){
+  const volt=parseFloat(document.getElementById('wr-volt').value)||0;
+  const amps=parseFloat(document.getElementById('wr-amps').value)||0;
+  const len=parseFloat(document.getElementById('wr-len').value)||0;
+  const maxVDpct=wrGetVD();
+  const mat=wrGetMat(); const inst=wrGetInst();
+  if(!volt||!amps||!len){document.getElementById('wr-result').textContent='—';document.getElementById('wr-mm2').textContent='—';document.getElementById('wr-vdrop').textContent='—';document.getElementById('wr-pctdrop').textContent='—';document.getElementById('wr-table-card').style.display='none';return;}
+
+  const resistivity=mat==='Copper'?COPPER_RESISTIVITY:ALUM_RESISTIVITY;
+  const derating=inst==='Conduit'?0.8:inst==='Buried'?0.7:1.0;
+  const maxVD=volt*maxVDpct;
+  // min mm² from voltage drop: mm² = 2 × L × I × ρ / maxVD
+  const minMM2_vd=(2*len*amps*resistivity)/maxVD;
+  // min mm² from ampacity
+  const minA_req=amps/derating;
+
+  // find AWG that satisfies both
+  let recIdx=-1;
+  for(let i=0;i<AWG_TABLE.length;i++){
+    const [lbl,mm2,maxA,res]=AWG_TABLE[i];
+    if(mm2>=minMM2_vd && maxA>=minA_req){recIdx=i;break;}
+  }
+  if(recIdx===-1) recIdx=AWG_TABLE.length-1;
+
+  const rec=AWG_TABLE[recIdx];
+  const actualVD=(2*len*amps*resistivity)/rec[1];
+  const actualPct=(actualVD/volt)*100;
+
+  document.getElementById('wr-result').textContent=rec[0];
+  document.getElementById('wr-mm2').textContent=rec[1]+' mm²';
+  document.getElementById('wr-vdrop').textContent=actualVD.toFixed(3)+'V';
+  document.getElementById('wr-pctdrop').textContent=actualPct.toFixed(2)+'%';
+
+  // table
+  let tbl='';
+  AWG_TABLE.forEach(([lbl,mm2,maxA,res],i)=>{
+    const vd=(2*len*amps*resistivity)/mm2;
+    const pct=(vd/volt)*100;
+    const ampOk=maxA*derating>=amps;
+    const vdOk=pct<=maxVDpct*100;
+    const both=ampOk&&vdOk;
+    const isRec=i===recIdx;
+    let bg=both?'background:#f0fdf4':'';
+    if(!both) bg='background:#fff8f8';
+    if(isRec) bg='background:#e6faf0;font-weight:700';
+    tbl+=`<div class="rrow ${isRec?'highlight':''}" style="${bg}">
+      <span class="rlabel">${lbl} (${mm2}mm²) ${isRec?'← ✅':''}</span>
+      <span class="rval" style="font-size:0.77rem;text-align:right;">
+        ${pct.toFixed(1)}% drop | ${(maxA*derating).toFixed(0)}A max${!ampOk?' ⚠️':''} ${!vdOk?' 🔴':''}
+      </span>
+    </div>`;
+  });
+  document.getElementById('wr-table-body').innerHTML=tbl;
+  document.getElementById('wr-table-card').style.display='block';
+}
+
+// ════════════════════════════════════════════════
+//  POWER DURATION
+// ════════════════════════════════════════════════
+let durAppliances=[{name:'LED Bulb',watts:10,qty:4},{name:'Electric Fan',watts:60,qty:1}];
+let durDoDVal=0.5, durSoCVal=1.0, durVolt=12;
+
+const COMMON_APPLIANCES=[
+  {name:'LED Bulb (10W)',w:10},{name:'LED Bulb (15W)',w:15},{name:'CFL Bulb',w:23},
+  {name:'Electric Fan (Stand)',w:60},{name:'Electric Fan (Desk)',w:35},
+  {name:'TV 32" LED',w:45},{name:'TV 42" LED',w:80},{name:'TV 55" LED',w:130},
+  {name:'Laptop',w:65},{name:'Desktop PC',w:200},{name:'WiFi Router',w:12},
+  {name:'Phone Charger',w:10},{name:'Refrigerator (small)',w:120},{name:'Refrigerator (standard)',w:200},
+  {name:'Electric Kettle',w:1000},{name:'Rice Cooker',w:700},{name:'Microwave',w:1200},
+  {name:'Air Con (0.5HP)',w:500},{name:'Air Con (1HP)',w:900},{name:'Air Con (1.5HP)',w:1300},
+  {name:'Water Pump (0.5HP)',w:375},{name:'CCTV System (4 cam)',w:30},
+  {name:'Piso WiFi Machine',w:30},{name:'Inverter Aircon (0.5HP)',w:350},
+];
+
+function renderDurAppliances(){
+  const html=durAppliances.map((a,i)=>`
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+      <select class="fselect" style="flex:1.5;font-size:0.78rem;padding:8px 10px;" onchange="durPickAppliance(${i},this.value)">
+        <option value="">${a.name}</option>
+        ${COMMON_APPLIANCES.map(ca=>`<option value="${ca.w}|${ca.name}" ${ca.name===a.name?'selected':''}>${ca.name} (${ca.w}W)</option>`).join('')}
+        <option value="custom">✏️ Custom...</option>
+      </select>
+      <input type="number" class="finput" style="width:72px;padding:8px;font-size:0.82rem;" value="${a.watts}" placeholder="W" oninput="durAppliances[${i}].watts=parseFloat(this.value)||0;durCalc()">
+      <span style="font-size:0.75rem;color:var(--muted);">×</span>
+      <input type="number" class="finput" style="width:52px;padding:8px;font-size:0.82rem;" value="${a.qty}" min="1" placeholder="qty" oninput="durAppliances[${i}].qty=parseInt(this.value)||1;durCalc()">
+      <button onclick="durRemove(${i})" style="background:none;border:1.5px solid var(--border);border-radius:7px;width:30px;height:30px;cursor:pointer;color:var(--muted);font-size:0.9rem;flex-shrink:0;">✕</button>
+    </div>`).join('');
+  document.getElementById('dur-appliances').innerHTML=html;
+  durCalc();
+}
+
+function durPickAppliance(i,val){
+  if(!val) return;
+  if(val==='custom'){durAppliances[i].name='Custom';renderDurAppliances();return;}
+  const [w,name]=val.split('|');
+  durAppliances[i].watts=parseFloat(w);
+  durAppliances[i].name=name;
+  renderDurAppliances();
+}
+function addAppliance(){durAppliances.push({name:'New Appliance',watts:50,qty:1});renderDurAppliances();}
+function durRemove(i){durAppliances.splice(i,1);renderDurAppliances();}
+
+function durGetVolt(){const s=document.querySelector('#dur-volt-grp .sel');return s?parseInt(s.textContent):12;}
+function durGetDoD(){const s=document.querySelector('#dur-chem-grp .sel');if(!s)return 0.5;return s.textContent.includes('80')?0.8:0.5;}
+function durGetSoC(){const s=document.querySelector('#dur-soc-grp .sel');if(!s)return 1;const t=s.textContent;return t.includes('75')?0.75:t.includes('50')?0.5:1;}
+
+function durCalc(){
+  const ah=parseFloat(document.getElementById('dur-ah').value)||0;
+  const volt=durGetVolt(); const dod=durGetDoD(); const soc=durGetSoC();
+  const totalW=durAppliances.reduce((s,a)=>s+(a.watts*a.qty),0);
+  const usableWh=ah*volt*dod*soc*0.85;
+  document.getElementById('dur-dod').textContent=Math.round(dod*100)+'%';
+  document.getElementById('dur-usable').textContent=ah?usableWh.toFixed(0)+' Wh':'—';
+  document.getElementById('dur-total-w').textContent=totalW?totalW+'W':'—';
+  if(!ah||!totalW){document.getElementById('dur-hours').textContent='—';document.getElementById('dur-app-table').style.display='none';return;}
+  const hrs=usableWh/totalW;
+  const h=Math.floor(hrs), m=Math.round((hrs-h)*60);
+  document.getElementById('dur-hours').textContent=h+(m>0?' h '+m+'m':' hrs');
+
+  let rows=durAppliances.map(a=>{
+    const w=a.watts*a.qty;
+    const pct=totalW?((w/totalW)*100).toFixed(0):0;
+    const aHrs=usableWh/w;
+    return`<div class="rrow"><span class="rlabel">${a.qty>1?a.qty+'× ':''} ${a.name} (${w}W)</span><span class="rval">${pct}% — runs ${aHrs.toFixed(1)}h alone</span></div>`;
+  }).join('');
+  rows+=`<div class="rrow total"><span class="rlabel">Total Load</span><span class="rval">${totalW}W = ${hrs.toFixed(2)} hrs runtime</span></div>`;
+  document.getElementById('dur-app-rows').innerHTML=rows;
+  document.getElementById('dur-app-table').style.display='block';
+}
+
+// ════════════════════════════════════════════════
+//  USEFUL TOOLS
+// ════════════════════════════════════════════════
+
+// Ohm's Law
+let ohmLast='';
+function ohmsCalc(changed){
+  const v=document.getElementById('ohm-v'); const ii=document.getElementById('ohm-i'); const r=document.getElementById('ohm-r');
+  ohmLast=changed;
+  const vv=parseFloat(v.value); const iv=parseFloat(ii.value); const rv=parseFloat(r.value);
+  let resV,resI,resR,power;
+  if(!isNaN(iv)&&!isNaN(rv)&&changed!=='v'){resV=iv*rv;v.value=resV.toFixed(3);}
+  else if(!isNaN(vv)&&!isNaN(rv)&&changed!=='i'){resI=vv/rv;ii.value=resI.toFixed(3);}
+  else if(!isNaN(vv)&&!isNaN(iv)&&changed!=='r'){resR=vv/iv;r.value=resR.toFixed(3);}
+  const fv=parseFloat(v.value),fi=parseFloat(ii.value),fr=parseFloat(r.value);
+  if(isNaN(fv)||isNaN(fi)){document.getElementById('ohm-result').style.display='none';return;}
+  power=fv*fi;
+  document.getElementById('ohm-rows').innerHTML=`
+    <div class="rrow highlight"><span class="rlabel">Voltage</span><span class="rval">${fv.toFixed(3)} V</span></div>
+    <div class="rrow highlight"><span class="rlabel">Current</span><span class="rval">${fi.toFixed(3)} A</span></div>
+    <div class="rrow highlight"><span class="rlabel">Resistance</span><span class="rval">${isNaN(fr)?'—':fr.toFixed(3)} Ω</span></div>
+    <div class="rrow total"><span class="rlabel">Power</span><span class="rval">${power.toFixed(2)} W</span></div>`;
+  document.getElementById('ohm-result').style.display='block';
+}
+
+// Battery Charge Time
+function bctGetEff(){const s=document.querySelector('#bct-eff-grp .sel');return s&&s.textContent.includes('85')?0.85:0.98;}
+function bctCalc(){
+  const ah=parseFloat(document.getElementById('bct-ah').value)||0;
+  const ca=parseFloat(document.getElementById('bct-a').value)||0;
+  const soc=parseFloat(document.getElementById('bct-soc').value)||0;
+  const eff=bctGetEff();
+  if(!ah||!ca){document.getElementById('bct-result').style.display='none';return;}
+  const remaining=ah*(1-soc/100);
+  const hrs=remaining/(ca*eff);
+  const h=Math.floor(hrs), m=Math.round((hrs-h)*60);
+  document.getElementById('bct-rows').innerHTML=`
+    <div class="rrow"><span class="rlabel">Remaining Capacity</span><span class="rval">${remaining.toFixed(1)} Ah</span></div>
+    <div class="rrow"><span class="rlabel">Effective Charge Rate</span><span class="rval">${(ca*eff).toFixed(1)} A (at ${Math.round(eff*100)}% eff)</span></div>
+    <div class="rrow highlight"><span class="rlabel">Estimated Charge Time</span><span class="rval">${h}h ${m}m</span></div>
+    <div class="rrow"><span class="rlabel">Recommended charge current (0.2C)</span><span class="rval">${(ah*0.2).toFixed(1)} A</span></div>
+    <div class="rrow total"><span class="rlabel">Max charge current (0.5C)</span><span class="rval">${(ah*0.5).toFixed(1)} A</span></div>`;
+  document.getElementById('bct-result').style.display='block';
+}
+
+// Wh/kWh/Ah Converter
+let convLock=false;
+function convCalc(src){
+  if(convLock)return; convLock=true;
+  const v=parseFloat(document.getElementById('conv-v').value)||12;
+  const wh=parseFloat(document.getElementById('conv-wh').value);
+  const kwh=parseFloat(document.getElementById('conv-kwh').value);
+  const ah=parseFloat(document.getElementById('conv-ah').value);
+  if(src==='wh'&&!isNaN(wh)){document.getElementById('conv-kwh').value=(wh/1000).toFixed(4);document.getElementById('conv-ah').value=(wh/v).toFixed(2);}
+  else if(src==='kwh'&&!isNaN(kwh)){document.getElementById('conv-wh').value=(kwh*1000).toFixed(2);document.getElementById('conv-ah').value=(kwh*1000/v).toFixed(2);}
+  else if(src==='ah'&&!isNaN(ah)){document.getElementById('conv-wh').value=(ah*v).toFixed(2);document.getElementById('conv-kwh').value=(ah*v/1000).toFixed(4);}
+  convLock=false;
+}
+
+// Solar Production Estimator
+function solGetPSH(){const s=document.querySelector('#sol-psh-grp .sel');if(!s)return 4.5;const t=s.textContent;return t.includes('2h')?2:t.includes('3h')?3:t.includes('6h')?6:4.5;}
+function solGetEff(){const s=document.querySelector('#sol-eff-grp .sel');return s?parseFloat(s.textContent)/100:0.85;}
+function solCalc(){
+  const w=parseFloat(document.getElementById('sol-watt').value)||0;
+  if(!w){document.getElementById('sol-result').style.display='none';return;}
+  const psh=solGetPSH(); const eff=solGetEff();
+  const daily=w*psh*eff; const monthly=daily*30; const annual=daily*365;
+  document.getElementById('sol-rows').innerHTML=`
+    <div class="rrow"><span class="rlabel">Peak Sun Hours</span><span class="rval">${psh} hrs/day</span></div>
+    <div class="rrow"><span class="rlabel">System Efficiency</span><span class="rval">${Math.round(eff*100)}%</span></div>
+    <div class="rrow highlight"><span class="rlabel">Daily Production</span><span class="rval">${daily.toFixed(0)} Wh (${(daily/1000).toFixed(2)} kWh)</span></div>
+    <div class="rrow"><span class="rlabel">Monthly Production</span><span class="rval">${(monthly/1000).toFixed(1)} kWh</span></div>
+    <div class="rrow total"><span class="rlabel">Annual Production</span><span class="rval">${(annual/1000).toFixed(0)} kWh/year</span></div>`;
+  document.getElementById('sol-result').style.display='block';
+}
+
+// C-Rate Calculator
+function crCalc(){
+  const ah=parseFloat(document.getElementById('cr-ah').value)||0;
+  const a=parseFloat(document.getElementById('cr-a').value)||0;
+  if(!ah||!a){document.getElementById('cr-result').style.display='none';return;}
+  const cRate=a/ah;
+  const hrs=1/cRate;
+  document.getElementById('cr-rows').innerHTML=`
+    <div class="rrow highlight"><span class="rlabel">C-Rate</span><span class="rval">${cRate.toFixed(2)}C</span></div>
+    <div class="rrow"><span class="rlabel">Full cycle time</span><span class="rval">${hrs.toFixed(1)} hours</span></div>
+    <div class="rrow"><span class="rlabel">0.1C (safe slow charge)</span><span class="rval">${(ah*0.1).toFixed(1)} A</span></div>
+    <div class="rrow"><span class="rlabel">0.2C (standard charge)</span><span class="rval">${(ah*0.2).toFixed(1)} A</span></div>
+    <div class="rrow"><span class="rlabel">0.5C (fast charge)</span><span class="rval">${(ah*0.5).toFixed(1)} A</span></div>
+    <div class="rrow total"><span class="rlabel">Rating</span><span class="rval">${cRate<0.2?'🟢 Gentle':cRate<0.5?'🟡 Normal':cRate<1?'🟠 Fast':'🔴 Very Fast'}</span></div>`;
+  document.getElementById('cr-result').style.display='block';
+}
+
+// Inverter Efficiency
+function invGetEff(){const s=document.querySelector('#inv-eff-grp .sel');return s?parseFloat(s.textContent)/100:0.90;}
+function invGetVolt(){const s=document.querySelector('#inv-volt-grp .sel');return s?parseInt(s.textContent):12;}
+function invCalc(){
+  const load=parseFloat(document.getElementById('inv-load').value)||0;
+  if(!load){document.getElementById('inv-result').style.display='none';return;}
+  const eff=invGetEff(); const volt=invGetVolt();
+  const dcW=load/eff;
+  const dcA=dcW/volt;
+  const loss=dcW-load;
+  document.getElementById('inv-rows').innerHTML=`
+    <div class="rrow"><span class="rlabel">AC Output Load</span><span class="rval">${load} W</span></div>
+    <div class="rrow"><span class="rlabel">Inverter Efficiency</span><span class="rval">${Math.round(eff*100)}%</span></div>
+    <div class="rrow highlight"><span class="rlabel">DC Draw from Battery</span><span class="rval">${dcW.toFixed(1)} W</span></div>
+    <div class="rrow highlight"><span class="rlabel">Battery Current Draw</span><span class="rval">${dcA.toFixed(2)} A @ ${volt}V</span></div>
+    <div class="rrow"><span class="rlabel">Power Loss (heat)</span><span class="rval">${loss.toFixed(1)} W</span></div>
+    <div class="rrow total"><span class="rlabel">Minimum wire size (battery→inv)</span><span class="rval">${dcA<=50?'6 AWG':dcA<=80?'4 AWG':dcA<=115?'2 AWG':dcA<=150?'1/0 AWG':'2/0 AWG'}</span></div>`;
+  document.getElementById('inv-result').style.display='block';
+}
+
+// ════════════════════════════════════════════════
+//  AFFILIATE MANAGER
+// ════════════════════════════════════════════════
+
+// ════════════════════════════════════════════════
+//  AUTH — SHA-256 Password + TOTP 2FA
+// ════════════════════════════════════════════════
+const CAT_COLORS = ['#fef9c3','#ffedd5','#dcfce7','#e0f2fe','#f3e8ff','#fee2e2','#fff3cd','#e8f5e9','#fce4ec','#ede7f6'];
+
+let SB_URL = '', SB_KEY = '', sbCats = [], sbProds = [], activeCatId = null, editingId = null;
+let _pendingSBURL = '', _pendingSBKEY = ''; // held during 2FA step
+
+// ── Storage keys ────────────────────────────────
+const SK = {
+  URL:    'ba_sb_url',
+  KEY:    'ba_sb_key',
+  HASH:   'ba_pw_hash',    // SHA-256 hex of password
+  TOTP:   'ba_totp_secret',// Base32 TOTP secret
+  SETUP:  'ba_setup_done', // '1' once setup complete
+};
+
+// ── SHA-256 ──────────────────────────────────────
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// ── TOTP (RFC 6238) ──────────────────────────────
+function base32Decode(base32) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = 0, val = 0;
+  const output = [];
+  for (const c of base32.replace(/=+$/, '').toUpperCase()) {
+    val = (val << 5) | chars.indexOf(c);
+    bits += 5;
+    if (bits >= 8) { bits -= 8; output.push((val >> bits) & 0xff); }
+  }
+  return new Uint8Array(output);
+}
+
+async function hmacSHA1(keyBytes, msgBytes) {
+  const k = await crypto.subtle.importKey('raw', keyBytes, {name:'HMAC',hash:'SHA-1'}, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, msgBytes));
+}
+
+async function totpCode(secret, offset = 0) {
+  const T = Math.floor(Date.now() / 1000 / 30) + offset;
+  const msg = new Uint8Array(8);
+  let t = T;
+  for (let i = 7; i >= 0; i--) { msg[i] = t & 0xff; t >>= 8; }
+  const key = base32Decode(secret);
+  const hash = await hmacSHA1(key, msg);
+  const o = hash[19] & 0x0f;
+  const code = ((hash[o]&0x7f)<<24|(hash[o+1]&0xff)<<16|(hash[o+2]&0xff)<<8|(hash[o+3]&0xff)) % 1000000;
+  return code.toString().padStart(6, '0');
+}
+
+async function totpVerify(secret, input) {
+  // Accept current window ±1 (allows 30s clock skew)
+  for (const off of [-1, 0, 1]) {
+    if (await totpCode(secret, off) === input.trim()) return true;
+  }
+  return false;
+}
+
+// ── Generate random Base32 TOTP secret ──────────
+function generateTOTPSecret(len = 16) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const arr = crypto.getRandomValues(new Uint8Array(len));
+  return Array.from(arr).map(b => chars[b % 32]).join('');
+}
+
+// ── QR code for TOTP (uses Google Charts) ───────
+function renderTOTPQR(secret) {
+  const label = encodeURIComponent('Bungang Araw Admin');
+  const issuer = encodeURIComponent('BungangAraw');
+  const uri = `otpauth://totp/${label}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`;
+  const url = `https://chart.googleapis.com/chart?chs=180x180&chld=M|0&cht=qr&chl=${encodeURIComponent(uri)}`;
+  return `<img src="${url}" width="180" height="180" style="border-radius:10px;" alt="QR Code">`;
+}
+
+// ── Password strength ────────────────────────────
+function checkPwStrength(input, barId, hintId) {
+  const pw = input.value;
+  const bar = document.getElementById(barId);
+  const hint = document.getElementById(hintId);
+  if (!pw) { bar.className='pw-strength'; bar.style.width='0'; hint.textContent=''; return; }
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (pw.length >= 12) score++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  if (score <= 2) { bar.className='pw-strength weak'; hint.textContent='Weak — add numbers or symbols'; }
+  else if (score <= 3) { bar.className='pw-strength med'; hint.textContent='Medium — try adding uppercase & symbols'; }
+  else { bar.className='pw-strength strong'; hint.textContent='Strong ✓'; }
+}
+
+// ── Screen switcher ──────────────────────────────
+function showScreen(id) {
+  ['auth-login-screen','auth-2fa-screen','auth-setup-screen','auth-reset-screen','auth-sql-section']
+    .forEach(s => {
+      const el = document.getElementById(s);
+      if (el) el.style.display = (s === id || (id === 'auth-login-screen' && s === 'auth-sql-section')) ? '' : 'none';
+    });
+  if (id === 'auth-setup-screen') initSetupScreen();
+  const first = document.querySelector('#' + id + ' input');
+  if (first) setTimeout(() => first.focus(), 100);
+}
+
+// ── OTP digit input handling ─────────────────────
+function otpInput(el, idx) {
+  el.value = el.value.replace(/\D/g, '');
+  if (el.value.length === 1) {
+    const next = document.querySelector(`.otp-digit:nth-child(${idx + 2})`);
+    if (next) next.focus();
+    else authVerifyOTP(); // auto-submit on last digit
+  }
+}
+function otpKey(e, idx) {
+  if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+    const prev = document.querySelector(`.otp-digit:nth-child(${idx})`);
+    if (prev) { prev.focus(); prev.value = ''; }
+  }
+}
+function getOTPValue() {
+  return Array.from(document.querySelectorAll('.otp-digit')).map(d => d.value).join('');
+}
+function clearOTP() {
+  document.querySelectorAll('.otp-digit').forEach(d => { d.value = ''; d.classList.remove('err'); });
+  document.querySelector('.otp-digit')?.focus();
+}
+
+// ── STEP 1: Login (password check) ──────────────
+async function authLogin() {
+  const url  = document.getElementById('sb-url').value.trim();
+  const key  = document.getElementById('sb-key').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const errEl = document.getElementById('login-err');
+
+  errEl.className = 'auth-err';
+  if (!url || !key) { errEl.textContent = 'Enter Supabase URL and anon key.'; errEl.classList.add('show'); return; }
+  if (!pass)        { errEl.textContent = 'Enter your admin password.'; errEl.classList.add('show'); return; }
+
+  const setupDone = localStorage.getItem(SK.SETUP);
+  if (!setupDone) {
+    errEl.textContent = 'No admin account found. Use "First time? Set up credentials" below.';
+    errEl.classList.add('show'); return;
+  }
+
+  const stored = localStorage.getItem(SK.HASH);
+  const entered = await sha256(pass);
+  if (entered !== stored) {
+    errEl.textContent = '❌ Wrong password.';
+    errEl.classList.add('show');
+    document.getElementById('login-pass').classList.add('err');
+    setTimeout(() => document.getElementById('login-pass').classList.remove('err'), 1500);
+    return;
+  }
+
+  // Password OK — proceed to 2FA
+  _pendingSBURL = url.replace(/\/+$/, '');
+  _pendingSBKEY = key;
+  clearOTP();
+  document.getElementById('otp-err').className = 'auth-err';
+  showScreen('auth-2fa-screen');
+}
+
+// ── STEP 2: Verify TOTP ──────────────────────────
+async function authVerifyOTP() {
+  const code = getOTPValue();
+  const errEl = document.getElementById('otp-err');
+  errEl.className = 'auth-err';
+
+  if (code.length !== 6) {
+    errEl.textContent = 'Enter all 6 digits.'; errEl.classList.add('show'); return;
+  }
+  const secret = localStorage.getItem(SK.TOTP);
+  if (!secret) {
+    errEl.textContent = '2FA not configured. Please set up again.'; errEl.classList.add('show'); return;
+  }
+
+  const btn = document.getElementById('otp-btn');
+  btn.disabled = true; btn.textContent = 'Verifying…';
+
+  const ok = await totpVerify(secret, code);
+  btn.disabled = false; btn.textContent = '✅ Verify & Enter';
+
+  if (!ok) {
+    errEl.textContent = '❌ Wrong code. Check your authenticator app and try again.';
+    errEl.classList.add('show');
+    document.querySelectorAll('.otp-digit').forEach(d => d.classList.add('err'));
+    setTimeout(clearOTP, 1200);
+    return;
+  }
+
+  // ✅ Auth complete
+  SB_URL = _pendingSBURL;
+  SB_KEY = _pendingSBKEY;
+  localStorage.setItem(SK.URL, SB_URL);
+  localStorage.setItem(SK.KEY, SB_KEY);
+  enterManager();
+}
+
+// ── SETUP: First-time password + TOTP ────────────
+async function initSetupScreen() {
+  const secret = generateTOTPSecret();
+  localStorage.setItem('_tmp_totp', secret);
+  document.getElementById('setup-secret').textContent = secret;
+  document.getElementById('setup-qr').innerHTML = renderTOTPQR(secret);
+}
+
+async function authSetupSave() {
+  const pass  = document.getElementById('setup-pass').value;
+  const pass2 = document.getElementById('setup-pass2').value;
+  const otp   = document.getElementById('setup-otp').value.trim();
+  const errEl = document.getElementById('setup-err');
+  const okEl  = document.getElementById('setup-ok');
+  errEl.className = 'auth-err'; okEl.className = 'auth-ok';
+
+  if (pass.length < 8)     { errEl.textContent = 'Password must be at least 8 characters.'; errEl.classList.add('show'); return; }
+  if (pass !== pass2)      { errEl.textContent = 'Passwords do not match.'; errEl.classList.add('show'); return; }
+  if (otp.length !== 6)    { errEl.textContent = 'Enter the 6-digit code from your authenticator.'; errEl.classList.add('show'); return; }
+
+  const tmpSecret = localStorage.getItem('_tmp_totp');
+  const codeOk = await totpVerify(tmpSecret, otp);
+  if (!codeOk) { errEl.textContent = '❌ Wrong 2FA code — scan the QR again and retry.'; errEl.classList.add('show'); return; }
+
+  const hash = await sha256(pass);
+  localStorage.setItem(SK.HASH,  hash);
+  localStorage.setItem(SK.TOTP,  tmpSecret);
+  localStorage.setItem(SK.SETUP, '1');
+  localStorage.removeItem('_tmp_totp');
+
+  okEl.textContent = '✅ Setup complete! Redirecting to login…';
+  okEl.classList.add('show');
+  setTimeout(() => showScreen('auth-login-screen'), 1600);
+}
+
+// ── RESET PASSWORD ───────────────────────────────
+async function authReset() {
+  const otp   = document.getElementById('reset-otp').value.trim();
+  const pass  = document.getElementById('reset-pass').value;
+  const pass2 = document.getElementById('reset-pass2').value;
+  const errEl = document.getElementById('reset-err');
+  const okEl  = document.getElementById('reset-ok');
+  errEl.className = 'auth-err'; okEl.className = 'auth-ok';
+
+  if (otp.length !== 6)   { errEl.textContent = 'Enter your current 6-digit 2FA code.'; errEl.classList.add('show'); return; }
+  if (pass.length < 8)    { errEl.textContent = 'New password must be at least 8 characters.'; errEl.classList.add('show'); return; }
+  if (pass !== pass2)     { errEl.textContent = 'Passwords do not match.'; errEl.classList.add('show'); return; }
+
+  const secret = localStorage.getItem(SK.TOTP);
+  if (!secret) { errEl.textContent = '2FA not configured. Run setup first.'; errEl.classList.add('show'); return; }
+
+  const codeOk = await totpVerify(secret, otp);
+  if (!codeOk) { errEl.textContent = '❌ Wrong 2FA code. Check your authenticator app.'; errEl.classList.add('show'); return; }
+
+  const hash = await sha256(pass);
+  localStorage.setItem(SK.HASH, hash);
+
+  okEl.textContent = '✅ Password updated! Please log in with your new password.';
+  okEl.classList.add('show');
+  setTimeout(() => showScreen('auth-login-screen'), 1800);
+}
+
+// ── Disconnect ────────────────────────────────────
+function affDisconnect() {
+  localStorage.removeItem(SK.URL);
+  localStorage.removeItem(SK.KEY);
+  SB_URL = ''; SB_KEY = '';
+  document.getElementById('aff-setup-screen').style.display = '';
+  document.getElementById('aff-manager-screen').style.display = 'none';
+  showScreen('auth-login-screen');
+  showToast('Disconnected');
+}
+
+async function enterManager() {
+  document.getElementById('aff-setup-screen').style.display = 'none';
+  document.getElementById('aff-manager-screen').style.display = 'flex';
+  const host = SB_URL.replace('https://', '').split('.')[0];
+  document.getElementById('aff-db-name').textContent = host;
+  await loadCategories();
+  await loadProducts();
+  updateAFFObject();
+}
+
+async function sbFetch(table, opts = {}) {
+  const { select = '*', filter = '', order = 'sort_order,created_at', method = 'GET', body = null } = opts;
+  let url = `${SB_URL}/rest/v1/${table}`;
+  if (method === 'GET') url += `?select=${select}${filter ? '&' + filter : ''}&order=${order}`;
+  const res = await fetch(url, {
+    method,
+    headers: {
+      'apikey': SB_KEY,
+      'Authorization': 'Bearer ' + SB_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': method === 'POST' ? 'return=representation' : method === 'PATCH' ? 'return=representation' : '',
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(err);
+  }
+  if (method === 'DELETE') return {};
+  const text = await res.text();
+  return text ? JSON.parse(text) : {};
+}
+
+async function loadCategories() {
+  try {
+    sbCats = await sbFetch('categories', { select: 'id,name,slug,icon,sort_order' });
+    renderSidebar();
+    populateCatSelect();
+  } catch(e) { showToast('Failed to load categories: ' + e.message, 'err'); }
+}
+
+async function loadProducts(catId = null) {
+  const filter = catId ? `category_id=eq.${catId}` : '';
+  try {
+    sbProds = await sbFetch('products', { select: '*', filter, order: 'sort_order,created_at' });
+    renderProducts(sbProds);
+  } catch(e) { showToast('Failed to load products: ' + e.message, 'err'); }
+}
+
+function renderSidebar() {
+  const all = sbProds.length;
+  let html = `<button class="aff-cat-btn ${activeCatId===null?'active':''}" onclick="switchCat(null)">
+    <span class="aci">📋</span><span class="acn">All Products</span>
+    <span class="acc">${all}</span>
+  </button>`;
+  sbCats.forEach(c => {
+    const cnt = sbProds.filter(p => p.category_id === c.id).length;
+    html += `<button class="aff-cat-btn ${activeCatId===c.id?'active':''}" onclick="switchCat(${c.id})">
+      <span class="aci">${c.icon||'📦'}</span><span class="acn">${c.name}</span>
+      <span class="acc">${cnt}</span>
+    </button>`;
+  });
+  document.getElementById('aff-cat-list').innerHTML = html;
+}
+
+function switchCat(id) {
+  activeCatId = id;
+  const cat = sbCats.find(c => c.id === id);
+  document.getElementById('aff-cat-title').textContent = cat ? cat.name : 'All Products';
+  const filtered = id ? sbProds.filter(p => p.category_id === id) : sbProds;
+  document.getElementById('aff-cat-desc').textContent = filtered.length + ' product' + (filtered.length !== 1 ? 's' : '');
+  renderProducts(filtered);
+  renderSidebar();
+  document.getElementById('aff-search').value = '';
+}
+
+function affSearch(q) {
+  const lower = q.toLowerCase();
+  const base = activeCatId ? sbProds.filter(p => p.category_id === activeCatId) : sbProds;
+  const results = q ? base.filter(p =>
+    (p.name||'').toLowerCase().includes(lower) ||
+    (p.brand||'').toLowerCase().includes(lower) ||
+    (p.specs||'').toLowerCase().includes(lower)
+  ) : base;
+  renderProducts(results);
+}
+
+function renderProducts(prods) {
+  const list = document.getElementById('aff-product-list');
+  document.getElementById('aff-cat-desc').textContent = prods.length + ' product' + (prods.length !== 1 ? 's' : '');
+  if (!prods.length) {
+    list.innerHTML = `<div class="aff-empty"><div class="aff-empty-icon">📦</div><h3>No products yet</h3><p>Click "+ Add Product" to add your first affiliate link for this category.</p></div>`;
+    return;
+  }
+  const catMap = {};
+  sbCats.forEach(c => catMap[c.id] = c);
+  list.innerHTML = prods.map(prod => {
+    const cat = catMap[prod.category_id];
+    const ci = sbCats.indexOf(cat);
+    const bg = CAT_COLORS[ci >= 0 ? ci % CAT_COLORS.length : 0];
+    const icon = cat ? (cat.icon || '📦') : '📦';
+    const price = (prod.price_min && prod.price_max)
+      ? `₱${prod.price_min.toLocaleString()}–₱${prod.price_max.toLocaleString()}`
+      : prod.price_min ? `₱${prod.price_min.toLocaleString()}+` : '';
+    const shopeeChip = prod.shopee_url
+      ? `<a href="${prod.shopee_url}" target="_blank" class="aff-lchip shopee">🟠 Shopee</a>`
+      : `<span class="aff-lchip empty">🟠 No Shopee</span>`;
+    const tiktokChip = prod.tiktok_url
+      ? `<a href="${prod.tiktok_url}" target="_blank" class="aff-lchip tiktok">⚫ TikTok</a>`
+      : `<span class="aff-lchip empty">⚫ No TikTok</span>`;
+    const lazadaChip = prod.lazada_url
+      ? `<a href="${prod.lazada_url}" target="_blank" class="aff-lchip lazada">🔵 Lazada</a>`
+      : `<span class="aff-lchip empty">🔵 No Lazada</span>`;
+    const keyChip = prod.aff_key ? `<span class="aff-lchip" style="background:#f0f4ff;color:#4b5ecb;border:1px solid #c5cef5;cursor:default;">🔑 ${prod.aff_key}</span>` : '';
+    const priceChip = price ? `<span class="aff-price-tag">${price}</span>` : '';
+    return `<div class="aff-pcard ${prod.is_active?'':'inactive'}" id="pcard-${prod.id}">
+      <div class="aff-pcard-top">
+        <div class="aff-pc-icon" style="background:${bg}">${icon}</div>
+        <div class="aff-pc-body">
+          <div class="aff-pc-name">${prod.name} ${priceChip}</div>
+          <div class="aff-pc-brand">${prod.brand || (cat ? cat.name : '')||''}</div>
+          ${prod.specs ? `<div class="aff-pc-specs">${prod.specs}</div>` : ''}
+        </div>
+        <div class="aff-pc-actions">
+          <label class="aff-toggle" title="Toggle active">
+            <input type="checkbox" ${prod.is_active?'checked':''} onchange="toggleActive('${prod.id}', this.checked)">
+            <div class="att"></div><div class="atth"></div>
+          </label>
+          <button class="aff-act edit" onclick="openProductModal('${prod.id}')">✏️</button>
+          <button class="aff-act del" onclick="confirmDelete('${prod.id}','${prod.name.replace(/'/g,"\'")}')">🗑</button>
+        </div>
+      </div>
+      <div class="aff-pcard-links">${shopeeChip} ${tiktokChip} ${lazadaChip} ${keyChip}</div>
+    </div>`;
+  }).join('');
+}
+
+function populateCatSelect() {
+  const sel = document.getElementById('pm-cat');
+  sel.innerHTML = '<option value="">Select category…</option>' +
+    sbCats.map(c => `<option value="${c.id}">${c.icon||'📦'} ${c.name}</option>`).join('');
+}
+
+function openProductModal(id = null) {
+  editingId = id;
+  document.getElementById('aff-modal-title').textContent = id ? 'Edit Product' : 'Add Product';
+  document.getElementById('pm-id').value = id || '';
+  if (id) {
+    const p = sbProds.find(x => x.id === id);
+    if (!p) return;
+    document.getElementById('pm-name').value = p.name || '';
+    document.getElementById('pm-brand').value = p.brand || '';
+    document.getElementById('pm-cat').value = p.category_id || '';
+    document.getElementById('pm-specs').value = p.specs || '';
+    document.getElementById('pm-pmin').value = p.price_min || '';
+    document.getElementById('pm-pmax').value = p.price_max || '';
+    document.getElementById('pm-key').value = p.aff_key || '';
+    document.getElementById('pm-shopee').value = p.shopee_url || '';
+    document.getElementById('pm-lazada').value = p.lazada_url || '';
+    document.getElementById('pm-notes').value = p.notes || '';
+    document.getElementById('pm-active').value = String(p.is_active !== false);
+  } else {
+    ['pm-name','pm-brand','pm-specs','pm-pmin','pm-pmax','pm-key','pm-shopee','pm-tiktok','pm-lazada','pm-notes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('pm-cat').value = activeCatId || '';
+    document.getElementById('pm-active').value = 'true';
+  }
+  document.getElementById('aff-modal-bg').classList.add('open');
+}
+
+function closeProductModal() {
+  document.getElementById('aff-modal-bg').classList.remove('open');
+  editingId = null;
+}
+
+async function saveProduct() {
+  const btn = document.getElementById('aff-msave');
+  const name = document.getElementById('pm-name').value.trim();
+  const catId = document.getElementById('pm-cat').value;
+  if (!name) { showToast('Product name is required', 'err'); return; }
+  if (!catId) { showToast('Please select a category', 'err'); return; }
+  btn.disabled = true; btn.textContent = 'Saving…';
+  const payload = {
+    name,
+    brand: document.getElementById('pm-brand').value.trim() || null,
+    category_id: parseInt(catId),
+    specs: document.getElementById('pm-specs').value.trim() || null,
+    price_min: parseInt(document.getElementById('pm-pmin').value) || null,
+    price_max: parseInt(document.getElementById('pm-pmax').value) || null,
+    aff_key: document.getElementById('pm-key').value.trim() || null,
+    shopee_url: document.getElementById('pm-shopee').value.trim() || null,
+    lazada_url: document.getElementById('pm-lazada').value.trim() || null,
+    notes: document.getElementById('pm-notes').value.trim() || null,
+    is_active: document.getElementById('pm-active').value === 'true',
+  };
+  try {
+    if (editingId) {
+      await sbFetch(`products?id=eq.${editingId}`, { method: 'PATCH', body: payload });
+      showToast('Product updated ✓', 'ok');
+    } else {
+      await sbFetch('products', { method: 'POST', body: payload });
+      showToast('Product added ✓', 'ok');
+    }
+    closeProductModal();
+    await loadProducts(activeCatId);
+    renderSidebar();
+    updateAFFObject();
+  } catch(e) {
+    showToast('Error: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save Product';
+  }
+}
+
+async function toggleActive(id, active) {
+  try {
+    await sbFetch(`products?id=eq.${id}`, { method: 'PATCH', body: { is_active: active } });
+    const p = sbProds.find(x => x.id === id);
+    if (p) p.is_active = active;
+    const card = document.getElementById('pcard-' + id);
+    if (card) card.classList.toggle('inactive', !active);
+    updateAFFObject();
+  } catch(e) { showToast('Error: ' + e.message, 'err'); }
+}
+
+let _deleteId = null;
+function confirmDelete(id, name) {
+  _deleteId = id;
+  document.getElementById('aff-confirm-msg').textContent = `Delete "${name}"? This cannot be undone.`;
+  document.getElementById('aff-confirm').classList.add('open');
+  document.getElementById('aff-confirm-ok').onclick = doDelete;
+}
+function closeConfirm() { document.getElementById('aff-confirm').classList.remove('open'); _deleteId = null; }
+async function doDelete() {
+  if (!_deleteId) return;
+  closeConfirm();
+  try {
+    await sbFetch(`products?id=eq.${_deleteId}`, { method: 'DELETE' });
+    showToast('Product deleted', 'ok');
+    await loadProducts(activeCatId);
+    renderSidebar();
+    updateAFFObject();
+  } catch(e) { showToast('Error: ' + e.message, 'err'); }
+}
+
+function updateAFFObject() {
+  const active = sbProds.filter(p => p.is_active !== false && p.aff_key);
+  active.forEach(p => {
+    if (p.shopee_url) AFF[p.aff_key + 's'] = p.shopee_url;
+    if (p.tiktok_url) AFF[p.aff_key + 't'] = p.tiktok_url;
+    if (p.lazada_url) AFF[p.aff_key + 'l'] = p.lazada_url;
+  });
+}
+
+async function loadAffLinksFromDB() {
+  const url = localStorage.getItem(SK.URL) || 'https://ajrskhprynjhggwrhkgv.supabase.co';
+  const key = localStorage.getItem(SK.KEY) || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqcnNraHByeW5qaGdnd3Joa2d2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQxMzA0NzksImV4cCI6MjA4OTcwNjQ3OX0.x6mSBWbiigof1Mt0BoveEVShuHSTa34puhbkh3KA5bw';
+  if (!url || !key) return;
+  SB_URL = url; SB_KEY = key;
+  try {
+    const prods = await sbFetch('products', { select: 'aff_key,shopee_url,tiktok_url,lazada_url,is_active' });
+    prods.filter(p => p.is_active !== false && p.aff_key).forEach(p => {
+      if (p.shopee_url) AFF[p.aff_key + 's'] = p.shopee_url;
+      if (p.tiktok_url) AFF[p.aff_key + 't'] = p.tiktok_url;
+      if (p.lazada_url) AFF[p.aff_key + 'l'] = p.lazada_url;
+    });
+  } catch(_) {}
+}
+
+function copySQL() {
+  const txt = document.getElementById('aff-sql-text').textContent;
+  navigator.clipboard.writeText(txt).then(() => showToast('SQL copied! Paste in Supabase SQL Editor', 'ok'));
+}
+
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type ? ' ' + type : '');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Init affiliate page — show right screen
+async function initAffiliate() {
+  const savedURL = localStorage.getItem(SK.URL);
+  const savedKEY = localStorage.getItem(SK.KEY);
+  const setupDone = localStorage.getItem(SK.SETUP);
+
+  // Pre-fill credentials — use saved values or project defaults
+  const defaultURL = 'https://ajrskhprynjhggwrhkgv.supabase.co';
+  const defaultKEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqcnNraHByeW5qaGdnd3Joa2d2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQxMzA0NzksImV4cCI6MjA4OTcwNjQ3OX0.x6mSBWbiigof1Mt0BoveEVShuHSTa34puhbkh3KA5bw';
+  document.getElementById('sb-url').value = savedURL || defaultURL;
+  // Pre-fill key field only if not yet saved (first visit)
+  if (!savedURL) {
+    document.getElementById('sb-key').value = defaultKEY;
+  }
+
+  if (savedURL && savedKEY) {
+    // Already authenticated this session — go straight in
+    SB_URL = savedURL; SB_KEY = savedKEY;
+    await enterManager();
+    return;
+  }
+
+  // Show correct screen
+  if (!setupDone) {
+    showScreen('auth-setup-screen');
+  } else {
+    showScreen('auth-login-screen');
+  }
+}
+
+</script>
+
+
+<!-- ════════════════════════════
+  BREAKER SIZING CALCULATOR
+════════════════════════════ -->
+<div id="page-breaker-calc" class="page">
+  <div class="tool-page">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="tcard" style="background:var(--dark2);border:1px solid rgba(255,255,255,0.06);">
+      <div class="tbody" style="text-align:center;">
+        <div style="font-size:1.5rem;margin-bottom:6px;">🔩</div>
+        <div style="font-family:'Sora',sans-serif;font-weight:900;font-size:1.2rem;color:#fff;margin-bottom:5px;">Breaker Sizing Calculator</div>
+        <div style="font-size:0.82rem;color:rgba(255,255,255,0.45);">Find the right circuit breaker for your solar system</div>
+      </div>
+    </div>
+    <div class="tcard">
+      <div class="thead lime"><span>⚡</span><h3>System Details</h3></div>
+      <div class="tbody">
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">System Voltage (V)</label>
+            <div class="btn-group" id="brk-volt-grp">
+              <div class="tbtn sel" onclick="tbtnSel(this,'brk-volt-grp');brkCalc()">12V</div>
+              <div class="tbtn" onclick="tbtnSel(this,'brk-volt-grp');brkCalc()">24V</div>
+              <div class="tbtn" onclick="tbtnSel(this,'brk-volt-grp');brkCalc()">48V</div>
+            </div>
+          </div>
+          <div class="fgroup"><label class="flabel">Load Type</label>
+            <div class="btn-group" id="brk-type-grp">
+              <div class="tbtn sel" onclick="tbtnSel(this,'brk-type-grp');brkCalc()">DC</div>
+              <div class="tbtn" onclick="tbtnSel(this,'brk-type-grp');brkCalc()">AC</div>
+            </div>
+          </div>
+        </div>
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Total Load (Watts)</label><input type="number" class="finput" id="brk-watts" placeholder="1000" oninput="brkCalc()"></div>
+          <div class="fgroup"><label class="flabel">Or Load Current (Amps)</label><input type="number" class="finput" id="brk-amps" placeholder="Leave blank" oninput="brkCalc()"></div>
+        </div>
+        <div class="frow solo">
+          <div class="fgroup"><label class="flabel">Safety Factor</label>
+            <div class="btn-group" id="brk-sf-grp">
+              <div class="tbtn" onclick="tbtnSel(this,'brk-sf-grp');brkCalc()">1.15×<br><small style="font-weight:500;font-size:0.65rem;">NEC min</small></div>
+              <div class="tbtn sel" onclick="tbtnSel(this,'brk-sf-grp');brkCalc()">1.25×<br><small style="font-weight:500;font-size:0.65rem;">Recommended</small></div>
+              <div class="tbtn" onclick="tbtnSel(this,'brk-sf-grp');brkCalc()">1.5×<br><small style="font-weight:500;font-size:0.65rem;">Conservative</small></div>
+            </div>
+          </div>
+        </div>
+        <div class="frow solo">
+          <div class="fgroup"><label class="flabel">Application</label>
+            <select class="fselect" id="brk-app" onchange="brkCalc()">
+              <option value="panel-ctrl">Solar Panel → Charge Controller</option>
+              <option value="ctrl-bat">Charge Controller → Battery</option>
+              <option value="bat-inv">Battery → Inverter</option>
+              <option value="inv-load">Inverter → Load (AC)</option>
+              <option value="bat-load">Battery → DC Load</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="big-result" id="brk-result-box">
+      <div class="big-val" id="brk-result">—</div>
+      <div class="big-unit">Ampere breaker required</div>
+      <div class="big-pills">
+        <div class="bpill"><span class="bpill-val" id="brk-load-a">—</span><span class="bpill-lbl">Load Current</span></div>
+        <div class="bpill"><span class="bpill-val" id="brk-design-a">—</span><span class="bpill-lbl">Design Current</span></div>
+        <div class="bpill"><span class="bpill-val" id="brk-type-disp">DC</span><span class="bpill-lbl">Type</span></div>
+      </div>
+    </div>
+    <div class="tcard" id="brk-detail-card" style="display:none;">
+      <div class="thead orange"><span>📋</span><h3>Breaker Specification</h3></div>
+      <div id="brk-detail"></div>
+    </div>
+    <div class="tcard" id="brk-warn-card" style="display:none;">
+      <div class="thead red"><span>⚠️</span><h3>Important Notes</h3></div>
+      <div class="steps-list" id="brk-warn"></div>
+    </div>
+    <div class="disc">Formula: Design Current = Load Current × Safety Factor. Always use DC-rated breakers on DC circuits. AC breakers must NOT be used on DC circuits — they won't arc-quench safely.</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════
+  WIRE SIZING CALCULATOR
+════════════════════════════ -->
+<div id="page-wire-calc" class="page">
+  <div class="tool-page">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="tcard" style="background:var(--dark2);border:1px solid rgba(255,255,255,0.06);">
+      <div class="tbody" style="text-align:center;">
+        <div style="font-size:1.5rem;margin-bottom:6px;">🔌</div>
+        <div style="font-family:'Sora',sans-serif;font-weight:900;font-size:1.2rem;color:#fff;margin-bottom:5px;">Wire Sizing Calculator</div>
+        <div style="font-size:0.82rem;color:rgba(255,255,255,0.45);">Find the correct wire gauge to avoid overheating and voltage drop</div>
+      </div>
+    </div>
+    <div class="tcard">
+      <div class="thead lime"><span>🔌</span><h3>Circuit Details</h3></div>
+      <div class="tbody">
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">System Voltage (V)</label><input type="number" class="finput" id="wr-volt" placeholder="12" oninput="wireCalc()"></div>
+          <div class="fgroup"><label class="flabel">Current (Amps)</label><input type="number" class="finput" id="wr-amps" placeholder="20" oninput="wireCalc()"></div>
+        </div>
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">One-way Wire Length (m)</label><input type="number" class="finput" id="wr-len" placeholder="3" step="0.5" oninput="wireCalc()"></div>
+        </div>
+        <div class="frow solo">
+          <div class="fgroup"><label class="flabel">Max Voltage Drop (%)</label>
+            <div class="btn-group" id="wr-vd-grp">
+              <div class="tbtn" onclick="tbtnSel(this,'wr-vd-grp');wireCalc()">1%</div>
+              <div class="tbtn sel" onclick="tbtnSel(this,'wr-vd-grp');wireCalc()">3%</div>
+              <div class="tbtn" onclick="tbtnSel(this,'wr-vd-grp');wireCalc()">5%</div>
+            </div>
+          </div>
+        </div>
+        <div class="frow solo">
+          <div class="fgroup"><label class="flabel">Wire Material</label>
+            <div class="btn-group" id="wr-mat-grp">
+              <div class="tbtn sel" onclick="tbtnSel(this,'wr-mat-grp');wireCalc()">Copper</div>
+              <div class="tbtn" onclick="tbtnSel(this,'wr-mat-grp');wireCalc()">Aluminum</div>
+            </div>
+          </div>
+        </div>
+        <div class="frow solo">
+          <div class="fgroup"><label class="flabel">Installation</label>
+            <div class="btn-group" id="wr-inst-grp">
+              <div class="tbtn sel" onclick="tbtnSel(this,'wr-inst-grp');wireCalc()">In Air</div>
+              <div class="tbtn" onclick="tbtnSel(this,'wr-inst-grp');wireCalc()">Conduit</div>
+              <div class="tbtn" onclick="tbtnSel(this,'wr-inst-grp');wireCalc()">Buried</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="big-result">
+      <div class="big-val" id="wr-result">—</div>
+      <div class="big-unit">AWG Wire recommended</div>
+      <div class="big-pills">
+        <div class="bpill"><span class="bpill-val" id="wr-mm2">—</span><span class="bpill-lbl">mm²</span></div>
+        <div class="bpill"><span class="bpill-val" id="wr-vdrop">—</span><span class="bpill-lbl">Volt Drop</span></div>
+        <div class="bpill"><span class="bpill-val" id="wr-pctdrop">—</span><span class="bpill-lbl">% Drop</span></div>
+      </div>
+    </div>
+    <div class="tcard" id="wr-table-card" style="display:none;">
+      <div class="thead teal"><span>📊</span><h3>Wire Size Reference Table</h3></div>
+      <div id="wr-table-body"></div>
+      <div style="padding:10px 18px 14px;font-size:0.74rem;color:var(--muted);">
+        🟢 Green = recommended size or larger &nbsp;|&nbsp; 🟡 Yellow = borderline &nbsp;|&nbsp; 🔴 Red = undersized
+      </div>
+    </div>
+    <div class="disc">Voltage drop formula: V_drop = 2 × Length × Current × Resistivity ÷ Cross-section. Always go one size up when in doubt. Derating applies for conduit and buried runs.</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════
+  POWER DURATION CALCULATOR
+════════════════════════════ -->
+<div id="page-duration-calc" class="page">
+  <div class="tool-page">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="tcard" style="background:var(--dark2);border:1px solid rgba(255,255,255,0.06);">
+      <div class="tbody" style="text-align:center;">
+        <div style="font-size:1.5rem;margin-bottom:6px;">⏱️</div>
+        <div style="font-family:'Sora',sans-serif;font-weight:900;font-size:1.2rem;color:#fff;margin-bottom:5px;">Power Duration Calculator</div>
+        <div style="font-size:0.82rem;color:rgba(255,255,255,0.45);">How long your battery will power your appliances</div>
+      </div>
+    </div>
+    <div class="tcard">
+      <div class="thead lime"><span>🔋</span><h3>Battery Details</h3></div>
+      <div class="tbody">
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Battery Capacity (Ah)</label><input type="number" class="finput" id="dur-ah" placeholder="100" oninput="durCalc()"></div>
+          <div class="fgroup"><label class="flabel">Battery Voltage (V)</label>
+            <div class="btn-group" id="dur-volt-grp">
+              <div class="tbtn sel" onclick="tbtnSel(this,'dur-volt-grp');durCalc()">12V</div>
+              <div class="tbtn" onclick="tbtnSel(this,'dur-volt-grp');durCalc()">24V</div>
+              <div class="tbtn" onclick="tbtnSel(this,'dur-volt-grp');durCalc()">48V</div>
+            </div>
+          </div>
+        </div>
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Battery Chemistry</label>
+            <div class="btn-group" id="dur-chem-grp">
+              <div class="tbtn sel" onclick="tbtnSel(this,'dur-chem-grp');durCalc()">AGM<br><small>50% DoD</small></div>
+              <div class="tbtn" onclick="tbtnSel(this,'dur-chem-grp');durCalc()">GEL<br><small>50% DoD</small></div>
+              <div class="tbtn" onclick="tbtnSel(this,'dur-chem-grp');durCalc()">LiFePO4<br><small>80% DoD</small></div>
+            </div>
+          </div>
+          <div class="fgroup"><label class="flabel">State of Charge</label>
+            <div class="btn-group" id="dur-soc-grp">
+              <div class="tbtn sel" onclick="tbtnSel(this,'dur-soc-grp');durCalc()">100%</div>
+              <div class="tbtn" onclick="tbtnSel(this,'dur-soc-grp');durCalc()">75%</div>
+              <div class="tbtn" onclick="tbtnSel(this,'dur-soc-grp');durCalc()">50%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tcard">
+      <div class="thead blue"><span>💡</span><h3>Add Appliances</h3></div>
+      <div class="tbody">
+        <div id="dur-appliances">
+          <!-- rows added dynamically -->
+        </div>
+        <button style="width:100%;background:var(--dark);color:var(--lime);border:none;border-radius:10px;padding:11px;font-family:'Sora',sans-serif;font-weight:700;font-size:0.83rem;cursor:pointer;margin-top:4px;" onclick="addAppliance()">＋ Add Appliance</button>
+      </div>
+    </div>
+    <div class="big-result">
+      <div class="big-val" id="dur-hours">—</div>
+      <div class="big-unit">hours of runtime</div>
+      <div class="big-pills">
+        <div class="bpill"><span class="bpill-val" id="dur-total-w">—</span><span class="bpill-lbl">Total Load</span></div>
+        <div class="bpill"><span class="bpill-val" id="dur-usable">—</span><span class="bpill-lbl">Usable Wh</span></div>
+        <div class="bpill"><span class="bpill-val" id="dur-dod">50%</span><span class="bpill-lbl">DoD</span></div>
+      </div>
+    </div>
+    <div class="tcard" id="dur-app-table" style="display:none;">
+      <div class="thead green"><span>📋</span><h3>Appliance Breakdown</h3></div>
+      <div id="dur-app-rows"></div>
+    </div>
+    <div class="disc">Formula: Runtime (hrs) = Usable Wh ÷ Total Load (W). Usable Wh = Battery Ah × Voltage × DoD × SoC × 0.85 efficiency.</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════
+  USEFUL TOOLS
+════════════════════════════ -->
+<div id="page-useful-tools" class="page">
+  <div class="tool-page">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="tcard" style="background:var(--dark2);border:1px solid rgba(255,255,255,0.06);">
+      <div class="tbody" style="text-align:center;">
+        <div style="font-size:1.5rem;margin-bottom:6px;">🛠️</div>
+        <div style="font-family:'Sora',sans-serif;font-weight:900;font-size:1.2rem;color:#fff;margin-bottom:5px;">Useful Solar Tools</div>
+        <div style="font-size:0.82rem;color:rgba(255,255,255,0.45);">Quick calculators for the most common solar questions</div>
+      </div>
+    </div>
+
+    <!-- OHMS LAW -->
+    <div class="tcard">
+      <div class="thead lime"><span>🔬</span><h3>Ohm's Law Calculator</h3></div>
+      <div class="tbody">
+        <div style="font-size:0.78rem;color:var(--muted);margin-bottom:12px;">Fill any 2 fields — the third will be calculated automatically.</div>
+        <div class="frow tri">
+          <div class="fgroup"><label class="flabel">Voltage (V)</label><input type="number" class="finput" id="ohm-v" placeholder="—" step="0.01" oninput="ohmsCalc('v')"></div>
+          <div class="fgroup"><label class="flabel">Current (A)</label><input type="number" class="finput" id="ohm-i" placeholder="—" step="0.01" oninput="ohmsCalc('i')"></div>
+          <div class="fgroup"><label class="flabel">Resistance (Ω)</label><input type="number" class="finput" id="ohm-r" placeholder="—" step="0.01" oninput="ohmsCalc('r')"></div>
+        </div>
+        <div id="ohm-result" style="display:none;">
+          <div id="ohm-rows"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BATTERY CHARGE TIME -->
+    <div class="tcard">
+      <div class="thead blue"><span>⏳</span><h3>Battery Charge Time Calculator</h3></div>
+      <div class="tbody">
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Battery Capacity (Ah)</label><input type="number" class="finput" id="bct-ah" placeholder="100" oninput="bctCalc()"></div>
+          <div class="fgroup"><label class="flabel">Charger / MPPT Current (A)</label><input type="number" class="finput" id="bct-a" placeholder="20" oninput="bctCalc()"></div>
+        </div>
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Current State of Charge (%)</label><input type="number" class="finput" id="bct-soc" placeholder="20" min="0" max="100" oninput="bctCalc()"></div>
+          <div class="fgroup"><label class="flabel">Charging Efficiency</label>
+            <div class="btn-group" id="bct-eff-grp">
+              <div class="tbtn" onclick="tbtnSel(this,'bct-eff-grp');bctCalc()">AGM 85%</div>
+              <div class="tbtn sel" onclick="tbtnSel(this,'bct-eff-grp');bctCalc()">LFP 98%</div>
+            </div>
+          </div>
+        </div>
+        <div id="bct-result" style="display:none;"><div id="bct-rows"></div></div>
+      </div>
+    </div>
+
+    <!-- WATT-HOUR / KWH CONVERTER -->
+    <div class="tcard">
+      <div class="thead purple"><span>🔄</span><h3>Wh ↔ kWh ↔ Ah Converter</h3></div>
+      <div class="tbody">
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Voltage (V)</label><input type="number" class="finput" id="conv-v" placeholder="12" oninput="convCalc()"></div>
+          <div class="fgroup"><label class="flabel">Enter any one value</label></div>
+        </div>
+        <div class="frow tri">
+          <div class="fgroup"><label class="flabel">Watt-hours (Wh)</label><input type="number" class="finput" id="conv-wh" placeholder="—" oninput="convCalc('wh')"></div>
+          <div class="fgroup"><label class="flabel">Kilowatt-hours (kWh)</label><input type="number" class="finput" id="conv-kwh" placeholder="—" oninput="convCalc('kwh')"></div>
+          <div class="fgroup"><label class="flabel">Amp-hours (Ah)</label><input type="number" class="finput" id="conv-ah" placeholder="—" oninput="convCalc('ah')"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SOLAR PRODUCTION ESTIMATOR -->
+    <div class="tcard">
+      <div class="thead orange"><span>☀️</span><h3>Daily Solar Production Estimator</h3></div>
+      <div class="tbody">
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Total Panel Wattage (W)</label><input type="number" class="finput" id="sol-watt" placeholder="1100" oninput="solCalc()"></div>
+          <div class="fgroup"><label class="flabel">System Efficiency (%)</label>
+            <div class="btn-group" id="sol-eff-grp">
+              <div class="tbtn" onclick="tbtnSel(this,'sol-eff-grp');solCalc()">75%</div>
+              <div class="tbtn sel" onclick="tbtnSel(this,'sol-eff-grp');solCalc()">85%</div>
+              <div class="tbtn" onclick="tbtnSel(this,'sol-eff-grp');solCalc()">95%</div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-bottom:14px;"><label class="flabel">Location / Weather</label>
+          <div class="btn-group" id="sol-psh-grp">
+            <div class="tbtn" onclick="tbtnSel(this,'sol-psh-grp');solCalc()">🌧️ Rainy<br><small>2h PSH</small></div>
+            <div class="tbtn" onclick="tbtnSel(this,'sol-psh-grp');solCalc()">⛅ Overcast<br><small>3h PSH</small></div>
+            <div class="tbtn sel" onclick="tbtnSel(this,'sol-psh-grp');solCalc()">🌤️ Cloudy<br><small>4.5h PSH</small></div>
+            <div class="tbtn" onclick="tbtnSel(this,'sol-psh-grp');solCalc()">☀️ Sunny<br><small>6h PSH</small></div>
+          </div>
+        </div>
+        <div id="sol-result" style="display:none;"><div id="sol-rows"></div></div>
+      </div>
+    </div>
+
+    <!-- C-RATE CALCULATOR -->
+    <div class="tcard">
+      <div class="thead teal"><span>⚡</span><h3>Battery C-Rate Calculator</h3></div>
+      <div class="tbody">
+        <div style="font-size:0.78rem;color:var(--muted);margin-bottom:12px;">C-rate = how fast a battery charges/discharges relative to its capacity. 1C = full charge/discharge in 1 hour.</div>
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Battery Capacity (Ah)</label><input type="number" class="finput" id="cr-ah" placeholder="100" oninput="crCalc()"></div>
+          <div class="fgroup"><label class="flabel">Current (A)</label><input type="number" class="finput" id="cr-a" placeholder="20" oninput="crCalc()"></div>
+        </div>
+        <div id="cr-result" style="display:none;"><div id="cr-rows"></div></div>
+      </div>
+    </div>
+
+    <!-- INVERTER EFFICIENCY LOSS -->
+    <div class="tcard">
+      <div class="thead yellow"><span>📉</span><h3>Inverter Load & Efficiency</h3></div>
+      <div class="tbody">
+        <div style="font-size:0.78rem;color:var(--muted);margin-bottom:12px;">See actual DC draw from your battery at a given AC load.</div>
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">AC Load (Watts)</label><input type="number" class="finput" id="inv-load" placeholder="500" oninput="invCalc()"></div>
+          <div class="fgroup"><label class="flabel">Inverter Efficiency</label>
+            <div class="btn-group" id="inv-eff-grp">
+              <div class="tbtn" onclick="tbtnSel(this,'inv-eff-grp');invCalc()">85%</div>
+              <div class="tbtn sel" onclick="tbtnSel(this,'inv-eff-grp');invCalc()">90%</div>
+              <div class="tbtn" onclick="tbtnSel(this,'inv-eff-grp');invCalc()">95%</div>
+            </div>
+          </div>
+        </div>
+        <div class="frow">
+          <div class="fgroup"><label class="flabel">Battery Voltage (V)</label>
+            <div class="btn-group" id="inv-volt-grp">
+              <div class="tbtn sel" onclick="tbtnSel(this,'inv-volt-grp');invCalc()">12V</div>
+              <div class="tbtn" onclick="tbtnSel(this,'inv-volt-grp');invCalc()">24V</div>
+              <div class="tbtn" onclick="tbtnSel(this,'inv-volt-grp');invCalc()">48V</div>
+            </div>
+          </div>
+        </div>
+        <div id="inv-result" style="display:none;"><div id="inv-rows"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════
+  AFFILIATE: SETUP / LOGIN
+════════════════════════════ -->
+<div id="page-affiliate" class="page">
+  <!-- Auth screens container -->
+  <div id="aff-setup-screen">
+
+    <!-- ── SCREEN: Login ── -->
+    <div id="auth-login-screen">
+      <div class="auth-wrap">
+        <div class="auth-card">
+          <div class="auth-logo">
+            <div class="auth-logo-icon">☀️</div>
+            <h2>Affiliate Manager</h2>
+            <p>Sign in to manage your affiliate links</p>
+          </div>
+          <div class="auth-err" id="login-err"></div>
+          <div class="auth-field">
+            <label>Supabase Project URL</label>
+            <input type="url" id="sb-url" placeholder="https://xxxxxxxxxxxx.supabase.co" autocomplete="off"
+              onkeydown="if(event.key==='Enter')authLogin()">
+          </div>
+          <div class="auth-field">
+            <label>Supabase Anon Key</label>
+            <input type="password" id="sb-key" placeholder="eyJhbGciOi..." autocomplete="off"
+              onkeydown="if(event.key==='Enter')authLogin()">
+          </div>
+          <div class="auth-field">
+            <label>Admin Password</label>
+            <input type="password" id="login-pass" placeholder="Your admin password"
+              onkeydown="if(event.key==='Enter')authLogin()">
+          </div>
+          <button class="auth-btn" id="login-btn" onclick="authLogin()">🔐 Continue to 2FA</button>
+          <button class="auth-link" onclick="showScreen('auth-reset-screen')">Forgot password? Reset it</button>
+          <button class="auth-link" onclick="showScreen('auth-setup-screen')">First time? Set up credentials</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SCREEN: 2FA Verify ── -->
+    <div id="auth-2fa-screen" style="display:none;">
+      <div class="auth-wrap">
+        <div class="auth-card">
+          <div class="auth-logo">
+            <div class="auth-logo-icon">🔐</div>
+            <h2>Two-Factor Auth</h2>
+            <p>Enter the 6-digit code from your authenticator app</p>
+          </div>
+          <div class="auth-err" id="otp-err"></div>
+          <div class="otp-row" id="otp-row">
+            <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]"
+              oninput="otpInput(this,0)" onkeydown="otpKey(event,0)">
+            <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]"
+              oninput="otpInput(this,1)" onkeydown="otpKey(event,1)">
+            <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]"
+              oninput="otpInput(this,2)" onkeydown="otpKey(event,2)">
+            <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]"
+              oninput="otpInput(this,3)" onkeydown="otpKey(event,3)">
+            <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]"
+              oninput="otpInput(this,4)" onkeydown="otpKey(event,4)">
+            <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]"
+              oninput="otpInput(this,5)" onkeydown="otpKey(event,5)">
+          </div>
+          <button class="auth-btn" id="otp-btn" onclick="authVerifyOTP()">✅ Verify & Enter</button>
+          <button class="auth-link" onclick="showScreen('auth-login-screen')">← Back to login</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SCREEN: First-time Setup ── -->
+    <div id="auth-setup-screen" style="display:none;">
+      <div class="auth-wrap">
+        <div class="auth-card">
+          <div class="auth-logo">
+            <div class="auth-logo-icon">⚙️</div>
+            <h2>First-Time Setup</h2>
+            <p>Create your admin password and set up 2FA</p>
+          </div>
+          <div class="auth-err" id="setup-err"></div>
+          <div class="auth-ok" id="setup-ok"></div>
+          <div class="auth-field">
+            <label>New Admin Password</label>
+            <input type="password" id="setup-pass" placeholder="Min 8 characters"
+              oninput="checkPwStrength(this,'setup-strength','setup-hint')">
+            <div class="pw-strength" id="setup-strength"></div>
+            <div class="pw-hint" id="setup-hint"></div>
+          </div>
+          <div class="auth-field">
+            <label>Confirm Password</label>
+            <input type="password" id="setup-pass2" placeholder="Re-enter password">
+          </div>
+          <div class="auth-divider">Scan this QR code with Google Authenticator or Authy</div>
+          <div class="totp-box">
+            <label>Your 2FA Secret Key (save this!)</label>
+            <div class="totp-secret" id="setup-secret">—</div>
+            <div class="totp-qr" id="setup-qr"></div>
+          </div>
+          <div class="auth-field">
+            <label>Enter the 6-digit code to confirm 2FA is working</label>
+            <input type="text" id="setup-otp" placeholder="000000" maxlength="6"
+              inputmode="numeric" style="letter-spacing:0.2em;font-size:1.2rem;text-align:center;">
+          </div>
+          <button class="auth-btn" onclick="authSetupSave()">💾 Save & Activate 2FA</button>
+          <button class="auth-link" onclick="showScreen('auth-login-screen')">← Already have an account</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SCREEN: Reset Password ── -->
+    <div id="auth-reset-screen" style="display:none;">
+      <div class="auth-wrap">
+        <div class="auth-card">
+          <div class="auth-logo">
+            <div class="auth-logo-icon">🔑</div>
+            <h2>Reset Password</h2>
+            <p>You need your current 2FA code to reset the password</p>
+          </div>
+          <div class="auth-err" id="reset-err"></div>
+          <div class="auth-ok" id="reset-ok"></div>
+          <div class="auth-field">
+            <label>Current 2FA Code (6 digits)</label>
+            <input type="text" id="reset-otp" placeholder="000000" maxlength="6"
+              inputmode="numeric" style="letter-spacing:0.2em;font-size:1.1rem;text-align:center;">
+          </div>
+          <div class="auth-field">
+            <label>New Password</label>
+            <input type="password" id="reset-pass" placeholder="Min 8 characters"
+              oninput="checkPwStrength(this,'reset-strength','reset-hint')">
+            <div class="pw-strength" id="reset-strength"></div>
+            <div class="pw-hint" id="reset-hint"></div>
+          </div>
+          <div class="auth-field">
+            <label>Confirm New Password</label>
+            <input type="password" id="reset-pass2" placeholder="Re-enter new password">
+          </div>
+          <button class="auth-btn" onclick="authReset()">🔑 Reset Password</button>
+          <button class="auth-link" onclick="showScreen('auth-login-screen')">← Back to login</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SQL setup box — shown at bottom of login screen only -->
+    <div id="auth-sql-section" style="max-width:420px;margin:-16px auto 60px;padding:0 16px;">
+      <div class="aff-sql-wrap">
+        <label>Run this SQL in Supabase SQL Editor first →</label>
+        <pre id="aff-sql-text">-- 1. Categories
+create table if not exists categories (
+  id serial primary key,
+  name text not null,
+  slug text unique not null,
+  icon text default '📦',
+  sort_order int default 0
+);
+
+-- 2. Products
+create table if not exists products (
+  id uuid primary key default gen_random_uuid(),
+  category_id int references categories(id) on delete set null,
+  name text not null,
+  brand text,
+  specs text,
+  shopee_url text,
+  lazada_url text,
+  tiktok_url text,
+  price_min int,
+  price_max int,
+  notes text,
+  aff_key text,
+  is_active boolean default true,
+  sort_order int default 0,
+  created_at timestamptz default now()
+);
+
+-- 3. Seed categories
+insert into categories (name, slug, icon, sort_order) values
+  ('Solar Panels', 'panels', '☀️', 1),
+  ('Charge Controllers', 'controllers', '🔆', 2),
+  ('Inverters', 'inverters', '⚡', 3),
+  ('Batteries (AGM/Gel)', 'batteries-agm', '🔋', 4),
+  ('Batteries (LiFePO4)', 'batteries-lifepo4', '⚡🔋', 5),
+  ('BMS', 'bms', '🛡️', 6),
+  ('Active Balancers', 'balancers', '⚖️', 7),
+  ('Wires & Cables', 'wires', '🔌', 8),
+  ('Breakers & Fuses', 'breakers', '🔩', 9),
+  ('Miscellaneous', 'misc', '📦', 10)
+on conflict (slug) do nothing;
+
+-- 4. RLS
+alter table products enable row level security;
+alter table categories enable row level security;
+create policy "Allow read" on products for select using (true);
+create policy "Allow read" on categories for select using (true);</pre>
+        <button class="aff-sql-copy-btn" onclick="copySQL()">📋 Copy SQL</button>
+      </div>
+    </div>
+
+
+
+  <!-- Manager screen (shown when connected) -->
+  <div id="aff-manager-screen" style="display:none;">
+    <div class="aff-manager">
+      <!-- Sidebar: categories -->
+      <div class="aff-sidebar" id="aff-sidebar">
+        <div class="aff-sidebar-head">
+          <h3>Categories</h3>
+          <span id="aff-db-name">Connected</span>
+        </div>
+        <div id="aff-cat-list">
+          <div style="padding:16px 14px;font-size:0.75rem;color:rgba(255,255,255,0.3);">Loading…</div>
+        </div>
+        <div class="aff-sidebar-foot">
+          <button class="aff-disconnect" onclick="affDisconnect()">🔌 Disconnect</button>
+        </div>
+      </div>
+
+      <!-- Main panel -->
+      <div class="aff-main">
+        <div class="aff-main-head">
+          <div class="aff-main-title">
+            <h2 id="aff-cat-title">All Products</h2>
+            <span id="aff-cat-desc">Loading products…</span>
+          </div>
+          <input type="search" class="aff-search" id="aff-search" placeholder="🔍 Search…" oninput="affSearch(this.value)">
+          <button class="aff-add-btn" onclick="openProductModal()">＋ Add Product</button>
+        </div>
+        <div class="aff-products" id="aff-product-list">
+          <!-- skeleton -->
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="height:90px;border-radius:14px;" class="skel"></div>
+            <div style="height:90px;border-radius:14px;" class="skel"></div>
+            <div style="height:90px;border-radius:14px;" class="skel"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── PRODUCT MODAL ── -->
+<div class="aff-modal-bg" id="aff-modal-bg">
+  <div class="aff-modal">
+    <div class="aff-modal-hd">
+      <h3 id="aff-modal-title">Add Product</h3>
+      <button class="aff-modal-x" onclick="closeProductModal()">✕</button>
+    </div>
+    <input type="hidden" id="pm-id">
+    <div class="aff-msec">Product Info</div>
+    <div class="aff-mfield"><label>Product Name *</label><input type="text" id="pm-name" placeholder="e.g. 550W Mono-PERC Solar Panel"></div>
+    <div class="aff-m2col">
+      <div class="aff-mfield"><label>Brand</label><input type="text" id="pm-brand" placeholder="e.g. Risen, LONGi"></div>
+      <div class="aff-mfield"><label>Category *</label>
+        <select id="pm-cat">
+          <option value="">Select category…</option>
+        </select>
+      </div>
+    </div>
+    <div class="aff-mfield"><label>Specs / Description</label><textarea id="pm-specs" placeholder="e.g. 550W | Mono-PERC | 144 cells | IP68"></textarea></div>
+    <div class="aff-m2col">
+      <div class="aff-mfield"><label>Price Min (₱)</label><input type="number" id="pm-pmin" placeholder="2500"></div>
+      <div class="aff-mfield"><label>Price Max (₱)</label><input type="number" id="pm-pmax" placeholder="3500"></div>
+    </div>
+    <div class="aff-mfield"><label>Affiliate Key (used in calculators)</label>
+      <input type="text" id="pm-key" placeholder="e.g. p550_shopee, bat100_12, bms12">
+      <div style="font-size:0.7rem;color:var(--muted);margin-top:4px;">This key links this product to calculator recommendations. Use the same key as in the AFF object.</div>
+    </div>
+    <div class="aff-msec">Affiliate Links</div>
+    <div class="aff-mfield"><label>🟠 Shopee URL</label><input type="url" id="pm-shopee" placeholder="https://shopee.ph/..."></div>
+    <div class="aff-mfield"><label>⚫ TikTok Shop URL</label><input type="url" id="pm-tiktok" placeholder="https://www.tiktok.com/..."></div>
+    <div class="aff-mfield"><label>🔵 Lazada URL</label><input type="url" id="pm-lazada" placeholder="https://www.lazada.com.ph/..."></div>
+    <div class="aff-mfield"><label>Notes (internal)</label><textarea id="pm-notes" placeholder="Optional notes for yourself…"></textarea></div>
+    <div class="aff-m2col" style="margin-top:4px;">
+      <div class="aff-mfield"><label>Active</label>
+        <select id="pm-active"><option value="true">✅ Active</option><option value="false">⛔ Inactive</option></select>
+      </div>
+    </div>
+    <button class="aff-msave" id="aff-msave" onclick="saveProduct()">Save Product</button>
+  </div>
+</div>
+
+<!-- ── CONFIRM DELETE ── -->
+<div class="aff-confirm" id="aff-confirm">
+  <div class="aff-confirm-box">
+    <h4>Delete Product?</h4>
+    <p id="aff-confirm-msg">This action cannot be undone.</p>
+    <div class="aff-confirm-btns">
+      <button onclick="closeConfirm()">Cancel</button>
+      <button id="aff-confirm-ok">🗑 Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+
+
+</body>
+</html>
