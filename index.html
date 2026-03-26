@@ -604,7 +604,7 @@ nav{background:var(--dark);padding:0 4vw;display:flex;align-items:center;justify
     </div>
     <div class="tcard"><div class="thead orange"><span>⚡</span><h3>Charge Controller & Inverter</h3></div><div id="inv-rec"></div></div>
     <div class="tcard"><div class="thead purple"><span>🔋</span><h3>Battery Bank</h3></div><div id="bat-rec"></div></div>
-    <div class="tcard"><div class="thead teal"><span>🔌</span><h3>Wiring & Protection</h3></div><div id="wire-rec"></div></div>
+    <div class="tcard"><div class="thead teal"><span>🔌</span><h3>Wiring & Protection — Per Segment</h3></div><div id="wire-rec"></div></div>
     <div class="disc">⚠️ Prices are Philippine market estimates. Consult a licensed electrician before installation. Bungang Araw earns a small commission on affiliate purchases at no extra cost to you.</div>
     <div class="share-row">
       <button class="sbtn lime" onclick="copyLink()">🔗 Copy Link</button>
@@ -951,21 +951,71 @@ function getSpec(bill,rate){
   else{if(dK<8){bL='100Ah 48V LiFePO4 Bank';bP=C.bat.b100_48;bCnt=1;bA=[['Shopee',AFF.b100_48s,'shopee'],['Lazada',AFF.brkl,'lazada']];}
     else{bL='200Ah 48V LiFePO4 Bank';bP=C.bat.b200_48;bCnt=Math.ceil(dK/8);bA=[['Shopee',AFF.lifepo4s,'shopee'],['Lazada',AFF.lifepo4l,'lazada']];}}
   const bF=bCnt>1?bCnt+'× '+bL:bL, bT=bP*bCnt;
-  let wL,wP,wA;
-  if(sKw<1){wL='10 AWG Solar Wire Set';wP=C.wire.sm;wA=[['Shopee',AFF.wire10s,'shopee']];}
-  else if(sKw<3){wL='8 AWG Solar Wire Set';wP=C.wire.md;wA=[['Shopee',AFF.wire8s,'shopee']];}
-  else if(sKw<6){wL='6/4 AWG Solar Wire Set';wP=C.wire.lg;wA=[['Shopee',AFF.wire6s,'shopee']];}
-  else{wL='2/1-0 AWG Solar Wire Set';wP=C.wire.xl;wA=[['Shopee',AFF.wire6s,'shopee']];}
-  let rL,rP,rA=[['Shopee',AFF.brks,'shopee'],['Lazada',AFF.brkl,'lazada']];
-  if(sKw<1){rL='20A DC Breaker';rP=C.brk.a20;}else if(sKw<1.5){rL='30A DC Breaker';rP=C.brk.a30;}
-  else if(sKw<2){rL='40A DC Breaker';rP=C.brk.a40;}else if(sKw<3){rL='60A DC Breaker';rP=C.brk.a60;}
-  else if(sKw<5){rL='80A DC Breaker';rP=C.brk.a80;}else if(sKw<8){rL='100A DC Breaker';rP=C.brk.a100;}
-  else if(sKw<10){rL='125A DC Breaker';rP=C.brk.a125;}else{rL='200A DC Breaker';rP=C.brk.a200;}
+  // ── Segment 1: PV Array → MPPT/SCC ─────────────────────────
+  // Isc per panel ≈ panel_W / (Vmp ≈ 0.78×Voc); typical 550W ~ 13.8A Isc
+  const isc_per_panel = pw * 0.025; // rough: ~13A for 550W
+  const pv_parallel   = Math.max(1, Math.ceil(cnt / Math.max(1, Math.floor(v * 1.15 / 41)))); // parallel strings
+  const seg1_A = Math.ceil(isc_per_panel * pv_parallel * 1.25); // NEC 690.8 factor
+  const seg1_wire = seg1_A<=18?'14 AWG':seg1_A<=23?'12 AWG':seg1_A<=32?'10 AWG':seg1_A<=46?'8 AWG':'6 AWG';
+  const seg1_wireP = seg1_A<=23?C.wire.sm*0.7:seg1_A<=32?C.wire.sm:seg1_A<=46?C.wire.md:C.wire.lg;
+  const seg1_wireAff = seg1_A<=32?[['Shopee',AFF.wire10s,'shopee']]:seg1_A<=46?[['Shopee',AFF.wire8s,'shopee']]:[['Shopee',AFF.wire6s,'shopee']];
+  // PV string fuse per string (if parallel)
+  const pvFuseA = Math.ceil(isc_per_panel * 1.56 / 5) * 5; // round up to nearest 5A
+  const seg1_brk = pv_parallel>1 ? `${pvFuseA}A MC4 Inline Fuse (per string)` : `${pvFuseA}A DC Fuse`;
+  const seg1_brkP = pvFuseA<=15?200:pvFuseA<=30?350:500;
+  // SPD for PV input
+  const spd_rating = v<=12?'DC 150V':v<=24?'DC 250V':'DC 500V';
+
+  // ── Segment 2: MPPT/SCC → Battery ───────────────────────────
+  // SCC output current = rated SCC amperage (20/30/40/60/80A)
+  const sccA = sKw<0.5?20:sKw<1.2?30:sKw<3?40:sKw<5?60:80;
+  const seg2_designA = Math.ceil(sccA * 1.25);
+  const seg2_wire = seg2_designA<=18?'14 AWG':seg2_designA<=23?'12 AWG':seg2_designA<=32?'10 AWG':seg2_designA<=46?'8 AWG':seg2_designA<=62?'6 AWG':'4 AWG';
+  const seg2_wireP = seg2_designA<=23?C.wire.sm*0.7:seg2_designA<=32?C.wire.sm:seg2_designA<=46?C.wire.md:C.wire.lg;
+  const seg2_wireAff = seg2_designA<=32?[['Shopee',AFF.wire10s,'shopee']]:seg2_designA<=46?[['Shopee',AFF.wire8s,'shopee']]:[['Shopee',AFF.wire6s,'shopee']];
+  const seg2_brkA_raw = seg2_designA;
+  const seg2_brkA = [20,30,40,60,80,100].find(b=>b>=seg2_brkA_raw)||100;
+  const seg2_brkP = C.brk['a'+seg2_brkA]||C.brk.a80;
+
+  // ── Segment 3: Battery → Inverter ────────────────────────────
+  // Highest current segment! I = Inverter_W / V_bat / efficiency
+  const invW = sKw<0.3?300:sKw<0.5?500:sKw<1?1000:sKw<1.5?1500:sKw<2?2000:sKw<3?3000:sKw<5?5000:sKw<8?6000:10000;
+  const seg3_A = Math.ceil((invW / v) / 0.9 * 1.25);
+  const seg3_wire = seg3_A<=32?'10 AWG':seg3_A<=46?'8 AWG':seg3_A<=62?'6 AWG':seg3_A<=85?'4 AWG':seg3_A<=115?'2 AWG':seg3_A<=150?'1/0 AWG':seg3_A<=175?'2/0 AWG':'3/0 AWG';
+  const seg3_wireP = seg3_A<=46?C.wire.md:seg3_A<=85?C.wire.lg:C.wire.xl;
+  const seg3_wireAff = seg3_A<=46?[['Shopee',AFF.wire8s,'shopee']]:seg3_A<=85?[['Shopee',AFF.wire6s,'shopee']]:[['Shopee',AFF.wire6s,'shopee']];
+  // ANL fuse close to battery (preferred over breaker at high amps)
+  const seg3_fuseA_raw = Math.ceil(seg3_A/25)*25;
+  const seg3_fuseA = [100,125,150,200,250,300,400].find(b=>b>=seg3_fuseA_raw)||400;
+  const seg3_brkL = seg3_fuseA<=125?`${seg3_fuseA}A DC Circuit Breaker`:`${seg3_fuseA}A ANL Fuse + Holder`;
+  const seg3_brkP = C.brk['a'+seg3_fuseA]||(seg3_fuseA<=200?C.brk.a200:C.brk.a200);
+
+  // ── AC Output: Inverter → Loads (MCB) ────────────────────────
+  const acW   = invW;
+  const acA   = Math.ceil(acW / 220);          // PH = 220V AC
+  const mcbA  = [6,10,16,20,25,32,40,50,63].find(b=>b>=Math.ceil(acA*1.25))||63;
+  const mcbP  = mcbA<=16?600:mcbA<=32?900:mcbA<=50?1400:1800;
+
+  // ── Totals for cost ───────────────────────────────────────────
+  const wP = Math.round(seg1_wireP + seg2_wireP + seg3_wireP);
+  const rP = Math.round(seg1_brkP + seg2_brkP + seg3_brkP + mcbP + 800); // 800 SPD est
+  const wL = seg3_wire + ' (bat→inv) / ' + seg2_wire + ' (scc→bat) / ' + seg1_wire + ' (pv→scc)';
+  const rL = seg3_brkL;
+  const rA = [['Shopee',AFF.brks,'shopee'],['Lazada',AFF.brkl,'lazada']];
+  const wA = seg3_wireAff;
+
   const sub=pc+sP+iP+bT+wP+rP, misc=Math.round(sub*0.095), tot=sub+misc;
+  // Pack extra segment data for buildResult
+  const segs={
+    seg1:{wire:seg1_wire,wireP:seg1_wireP,wireAff:seg1_wireAff,brkL:seg1_brk,brkP:seg1_brkP,A:seg1_A,pvFuseA,spd_rating,pv_parallel},
+    seg2:{wire:seg2_wire,wireP:seg2_wireP,wireAff:seg2_wireAff,brkA:seg2_brkA,brkP:seg2_brkP,A:seg2_designA,sccA},
+    seg3:{wire:seg3_wire,wireP:seg3_wireP,wireAff:seg3_wireAff,brkL:seg3_brkL,brkP:seg3_brkP,A:seg3_A},
+    acMcbA:mcbA,acMcbP:mcbP,acA,invW,
+  };
   const pAff=pw<=200?[['Shopee',AFF.p200s,'shopee'],['Lazada',AFF.p200l,'lazada']]:
     pw<=400?[['Shopee',AFF.p400s,'shopee'],['Lazada',AFF.p400l,'lazada']]:
     [['Shopee',AFF.p550s,'shopee'],['Lazada',AFF.p550l,'lazada']];
-  return{moKwh:Math.round(moK),dKwh:dK.toFixed(2),sKw:sKw.toFixed(2),v,pw,cnt,pw_tot:cnt*pw,pc,pAff,sL,sP,sA,iL,iP,iA,bF,bT,bCnt,bA,wL,wP,wA,rL,rP,rA,misc,tot};
+  return{moKwh:Math.round(moK),dKwh:dK.toFixed(2),sKw:sKw.toFixed(2),v,pw,cnt,pw_tot:cnt*pw,pc,pAff,sL,sP,sA,iL,iP,iA,bF,bT,bCnt,bA,wL,wP,wA,rL,rP,rA,misc,tot,segs};
 }
 
 function runCalc(){
@@ -1037,13 +1087,67 @@ function buildResult(bill,rate){
     {t:s.bF,s:'AGM Deep Cycle | Maintenance-free | '+s.v+'V | 50% DoD',p:p(s.bT),aff:s.bA},
     {t:s.bF.replace('AGM','LiFePO4'),s:'Lithium | 80% DoD | 10yr lifespan | Lighter',p:'Ask supplier',aff:[['Shopee',AFF.lifepo4s,'shopee'],['Lazada',AFF.lifepo4l,'lazada']]},
   ]);
+  const sg = s.segs;
   document.getElementById('wire-rec').innerHTML=
-    dd('🔌','#dcfce7',s.wL,'UV-resistant | Solar cable',p(s.wP),'Required',[
-      {t:s.wL,s:'Tinned copper | Black+red | MC4 compatible',p:p(s.wP),aff:s.wA},
-    ])+
-    dd('🛡️','#fee2e2',s.rL,'DC-rated overcurrent protection',p(s.rP),'Required',[
-      {t:s.rL,s:'DC-rated | Panel-to-controller line | Code required',p:p(s.rP),aff:s.rA},
-    ]);
+    // SEG 1 — PV → SCC
+    dd('☀️➜🔆','#fef9c3', sg.seg1.wire+' Solar Cable — PV Array → MPPT/SCC',
+      'PV input | '+sg.seg1.A+'A design current | '+sg.seg1.pv_parallel+' parallel string'+(sg.seg1.pv_parallel>1?'s':''),
+      p(sg.seg1.wireP),'PV Input Wire',[
+        {t:sg.seg1.wire+' UV-Resistant Solar Cable (Red + Black)',
+         s:'Tinned copper | Double insulated | MC4 compatible | PV array to charge controller',
+         p:p(sg.seg1.wireP),aff:sg.seg1.wireAff},
+      ])+
+    dd('⚡','#fef9c3', sg.seg1.brkL+' — PV String Protection',
+      'Per string fuse | '+sg.seg1.pvFuseA+'A rated | Required if '+sg.seg1.pv_parallel+' parallel strings',
+      p(sg.seg1.brkP),'PV Protection',[
+        {t:sg.seg1.brkL,
+         s:'DC-rated inline fuse | Per-string protection | Prevents backfeed between strings',
+         p:p(sg.seg1.brkP),aff:[['Shopee',AFF.brks,'shopee']]},
+        {t:'DC SPD '+sg.seg1.spd_rating+' — Surge Protection Device (PV Input)',
+         s:'Protects MPPT/SCC from lightning transients | Install between PV array and controller | '+sg.seg1.spd_rating,
+         p:'₱800–₱1,500',aff:[['Shopee',AFF.brks,'shopee']]},
+      ])+
+    // SEG 2 — SCC → Battery
+    dd('🔆➜🔋','#dcfce7', sg.seg2.wire+' Wire — MPPT/SCC → Battery',
+      'Charge output | '+sg.seg2.sccA+'A SCC → '+sg.seg2.A+'A design current',
+      p(sg.seg2.wireP),'Charge Wire',[
+        {t:sg.seg2.wire+' Copper Wire Set — Charge Controller to Battery',
+         s:'SCC output side | '+sg.seg2.sccA+'A rated SCC | '+sg.seg2.A+'A design current | Short run preferred',
+         p:p(sg.seg2.wireP),aff:sg.seg2.wireAff},
+      ])+
+    dd('🔩','#dcfce7', sg.seg2.brkA+'A DC MCB — SCC → Battery',
+      'Between charge controller and battery | '+sg.seg2.A+'A design | DC-rated only',
+      p(sg.seg2.brkP),'SCC Breaker',[
+        {t:sg.seg2.brkA+'A DC Circuit Breaker (MCB)',
+         s:'DC-rated | Between SCC and battery | Allows safe disconnection for maintenance',
+         p:p(sg.seg2.brkP),aff:[['Shopee',AFF.brks,'shopee'],['Lazada',AFF.brkl,'lazada']]},
+      ])+
+    // SEG 3 — Battery → Inverter
+    dd('🔋➜⚡','#fee2e2', sg.seg3.wire+' Battery Cable — Battery → Inverter',
+      'Highest current segment | '+sg.seg3.A+'A | Keep run under 60cm',
+      p(sg.seg3.wireP),'Battery Cable',[
+        {t:sg.seg3.wire+' Flexible Battery Cable (Red + Black)',
+         s:'Pure copper stranded | Lugged ends | For '+sg.seg3.A+'A peak current | Keep as short as possible',
+         p:p(sg.seg3.wireP),aff:sg.seg3.wireAff},
+      ])+
+    dd('🛡️','#fee2e2', sg.seg3.brkL+' — Battery → Inverter Protection',
+      'Install within 45cm of battery | '+sg.seg3.A+'A circuit | Most critical fuse point',
+      p(sg.seg3.brkP),'Battery Fuse',[
+        {t:sg.seg3.brkL,
+         s:'Mount within 45cm (18 inches) of battery | Protects battery cable from short circuit | Most critical safety point',
+         p:p(sg.seg3.brkP),aff:[['Shopee',AFF.brks,'shopee'],['Lazada',AFF.brkl,'lazada']]},
+      ])+
+    // AC OUTPUT — MCB
+    dd('⚡➜🏠','#e0f2fe', sg.acMcbA+'A AC MCB — Inverter AC Output',
+      'AC load side | '+sg.acA+'A load current | Standard AC circuit breaker (not DC)',
+      p(sg.acMcbP),'AC Breaker',[
+        {t:sg.acMcbA+'A AC MCB (Single Pole or Double Pole)',
+         s:'Standard AC circuit breaker | For 220V AC output from inverter to loads | '+sg.acA+'A load current | NOT DC-rated',
+         p:p(sg.acMcbP),aff:[['Shopee',AFF.brks,'shopee'],['Lazada',AFF.brkl,'lazada']]},
+        {t:'RCBO '+sg.acMcbA+'A — RCD + MCB Combined (Upgrade)',
+         s:'RCBO combines overcurrent + ground fault protection | Best practice for residential loads | Recommended over plain MCB',
+         p:'₱400–₱900',aff:[['Shopee',AFF.brks,'shopee']]},
+      ]);
 }
 
 // ── PANEL REQUIRED CALC ───────────────────────
@@ -1770,12 +1874,14 @@ let _pendingSBURL = '', _pendingSBKEY = ''; // held during 2FA step
 
 // ── Storage keys ────────────────────────────────
 const SK = {
-  URL:    'ba_sb_url',
-  KEY:    'ba_sb_key',
-  HASH:   'ba_pw_hash',    // SHA-256 hex of password
-  TOTP:   'ba_totp_secret',// Base32 TOTP secret
-  SETUP:  'ba_setup_done', // '1' once setup complete
+  URL:     'ba_sb_url',
+  KEY:     'ba_sb_key',
+  HASH:    'ba_pw_hash',     // SHA-256 hex of password
+  TOTP:    'ba_totp_secret', // Base32 TOTP secret
+  SETUP:   'ba_setup_done',  // '1' once setup complete
+  SESSION: 'ba_session_exp', // session expiry timestamp (ms)
 };
+const SESSION_DAYS = 7; // stay logged in for 7 days
 
 // ── SHA-256 ──────────────────────────────────────
 async function sha256(str) {
@@ -1952,11 +2058,12 @@ async function authVerifyOTP() {
     return;
   }
 
-  // ✅ Auth complete
+  // ✅ Auth complete — save session for SESSION_DAYS days
   SB_URL = _pendingSBURL;
   SB_KEY = _pendingSBKEY;
   localStorage.setItem(SK.URL, SB_URL);
   localStorage.setItem(SK.KEY, SB_KEY);
+  localStorage.setItem(SK.SESSION, Date.now() + SESSION_DAYS * 864e5);
   enterManager();
 }
 
@@ -2026,6 +2133,7 @@ async function authReset() {
 function affDisconnect() {
   localStorage.removeItem(SK.URL);
   localStorage.removeItem(SK.KEY);
+  localStorage.removeItem(SK.SESSION);
   SB_URL = ''; SB_KEY = '';
   document.getElementById('aff-setup-screen').style.display = '';
   document.getElementById('aff-manager-screen').style.display = 'none';
@@ -2329,14 +2437,19 @@ async function initAffiliate() {
     document.getElementById('sb-key').value = defaultKEY;
   }
 
-  if (savedURL && savedKEY) {
-    // Already authenticated this session — go straight in
+  // Check if session is still valid (within SESSION_DAYS)
+  const sessionExp = parseInt(localStorage.getItem(SK.SESSION) || '0');
+  const sessionValid = sessionExp > Date.now();
+
+  if (sessionValid && savedURL && savedKEY) {
+    // Valid session — skip password + 2FA, go straight in
     SB_URL = savedURL; SB_KEY = savedKEY;
     await enterManager();
     return;
   }
 
-  // Show correct screen
+  // Expired or no session — show auth screen
+  // (but keep URL/KEY in localStorage so form is pre-filled)
   if (!setupDone) {
     showScreen('auth-setup-screen');
   } else {
